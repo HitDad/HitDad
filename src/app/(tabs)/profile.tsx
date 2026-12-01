@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AuthButton, AuthHeader } from '@/components/auth';
+import { ProfileActions } from '@/components/club/profile-actions';
 import {
   BorderWidth,
   Elevation,
@@ -26,7 +28,7 @@ export default function ProfileTabScreen() {
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
       <AuthHeader variant="brand" title="TÀI KHOẢN" subtitle="Hồ sơ và cài đặt của bạn" />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {user ? (
           <View
             style={[
@@ -39,6 +41,7 @@ export default function ProfileTabScreen() {
                 <Text style={[Typography.title14, { color: colors.primary }]}>
                   {getUserInitials(user.displayName)}
                 </Text>
+                {user.avatar ? <Image source={user.avatar} contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
               </View>
 
               <View style={styles.identity}>
@@ -103,6 +106,8 @@ export default function ProfileTabScreen() {
           </View>
         ) : null}
 
+        {user ? <ProfileActions key={user.id} user={user} /> : null}
+
         <AuthButton
           label="Đăng xuất"
           variant="secondary"
@@ -141,6 +146,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
+    overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
   },

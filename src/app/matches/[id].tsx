@@ -17,6 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthAlert, AuthButton } from '@/components/auth';
 import { AdminMatchStatusCard, TimeSlotCard } from '@/components/matches';
+import { MatchAttendanceSection } from '@/components/matches/match-attendance-section';
+import { MatchTeamsSection } from '@/components/matches/match-teams-section';
 import { LeaveRequestModal } from '@/components/modals';
 import { PaymentSummaryCard } from '@/components/payments';
 import { TimePickerField } from '@/components/ui/date-time-picker';
@@ -747,6 +749,9 @@ export default function MatchDetailScreen() {
             />
           ) : null}
 
+          <MatchTeamsSection published={session.teams} admin={isAdmin} currentUserId={user?.id} />
+          {session.status !== 'CANCELLED' ? <MatchAttendanceSection admin={isAdmin} myVote={myVote} /> : null}
+
           {/* Cost & Payment Summary (Figma 02g / 02h) */}
           {hasSettlementSection && paymentsData ? (
             <View style={styles.sectionBlock}>
@@ -792,28 +797,6 @@ export default function MatchDetailScreen() {
                   }
                 />
               ) : null}
-            </View>
-          ) : null}
-
-          {/* Teams Published Banner (placeholder hook for T-20/T-21) */}
-          {session.teams ? (
-            <View
-              style={[
-                styles.card,
-                { backgroundColor: colors.primarySurface, borderColor: colors.borderActive },
-              ]}>
-              <View style={styles.venueRow}>
-                <View style={styles.venueInfo}>
-                  <Text style={[Typography.title14, { color: colors.primary }]}>
-                    Đội hình đã được công bố
-                  </Text>
-                  <Text style={[Typography.small12, { color: colors.textSecondary }]}>
-                    Hiển thị chi tiết 4 đội hình & check-in tại sân sẽ được tích hợp ở Task T-20 /
-                    T-21.
-                  </Text>
-                </View>
-                <Ionicons name="people" size={22} color={colors.primary} />
-              </View>
             </View>
           ) : null}
 
