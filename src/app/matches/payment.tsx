@@ -45,7 +45,7 @@ import type {
 } from '@/types';
 import { formatSessionDateParts, formatVnd, parseVndAmount } from '@/utils/format';
 import { resolvePaymentTotals } from '@/utils/payments';
-import { getVietBankName, toQrImageUri } from '@/utils/qr-code';
+import { getVietBankName, parseVietQrAmount, toQrImageUri } from '@/utils/qr-code';
 
 type MemberFilter = 'all' | 'actionable' | 'pending' | 'confirmed';
 type DisplayState = 'pending' | 'confirming' | 'confirmed' | 'overview';
@@ -64,6 +64,16 @@ type PaymentAlertState = {
 
 const PAYOS_POLL_INTERVAL_MS = 4000;
 const MANUAL_POLL_INTERVAL_MS = 5000;
+
+function hasMatchingQrAmount(
+  qrRaw: string | null | undefined,
+  expectedAmount: number,
+): boolean {
+  if (!qrRaw) return false;
+  if (expectedAmount <= 0) return true;
+  const qrAmount = parseVietQrAmount(qrRaw);
+  return qrAmount === null || Math.round(qrAmount) === Math.round(expectedAmount);
+}
 
 function formatConfirmTimestamp(iso: string | null | undefined): string | null {
   if (!iso) return null;
@@ -184,11 +194,21 @@ export default function MatchPaymentScreen() {
   }, [sessionId]);
 
   const fetchPayerStaticQr = useCallback(
-    async (payerId: string | null | undefined, targetSessionId: string): Promise<UserQRCodeResponse | null> => {
+    async (
+      payerId: string | null | undefined,
+      targetSessionId: string,
+      expectedEpoch?: number,
+    ): Promise<UserQRCodeResponse | null> => {
       if (!payerId) return null;
       try {
         const qrRes = await userService.getQrCode(payerId);
-        if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return null;
+        if (
+          !isMountedRef.current ||
+          activeSessionIdRef.current !== targetSessionId ||
+          (expectedEpoch !== undefined && syncEpochRef.current !== expectedEpoch)
+        ) {
+          return null;
+        }
         setStaticQrResponse(qrRes);
         return qrRes;
       } catch {
@@ -209,10 +229,14 @@ export default function MatchPaymentScreen() {
       targetSessionId: string,
       options?: { explicitUserAction?: boolean },
     ) => {
+      const paymentAmount = parseVndAmount(payment.amount);
       if (payment.status !== 'PENDING') return;
-      if (payment.qrCode && payment.checkoutUrl) return;
+      if (payment.qrCode && payment.checkoutUrl && hasMatchingQrAmount(payment.qrCode, paymentAmount)) {
+        return;
+      }
       if (requestedPayosForIdRef.current === payment.id || loadingQrRef.current) return;
 
+      const epoch = syncEpochRef.current;
       requestedPayosForIdRef.current = payment.id;
       loadingQrRef.current = true;
       setLoadingQr(true);
@@ -220,7 +244,13 @@ export default function MatchPaymentScreen() {
 
       try {
         const res = await paymentService.createPayosLink(payment.id);
-        if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+        if (
+          !isMountedRef.current ||
+          activeSessionIdRef.current !== targetSessionId ||
+          syncEpochRef.current !== epoch
+        ) {
+          return;
+        }
         if (res.status === 'CONFIRMED' || res.payment?.status === 'CONFIRMED') {
           if (res.payment) {
             setPaymentsData((prev) => mergePaymentIntoSessionData(prev, res.payment));
@@ -256,11 +286,36 @@ export default function MatchPaymentScreen() {
           void loadPaymentsRef.current(false, { preserveAlert: true, silent: true });
           return;
         }
+        if (res.qrCode && !hasMatchingQrAmount(res.qrCode, paymentAmount)) {
+          setPayosLink(null);
+          const staticQr = await fetchPayerStaticQr(payerId, targetSessionId, epoch);
+          if (
+            !isMountedRef.current ||
+            activeSessionIdRef.current !== targetSessionId ||
+            syncEpochRef.current !== epoch
+          ) {
+            return;
+          }
+          setQrNotice({
+            variant: 'warning',
+            title: 'Mã QR PayOS cũ không khớp số tiền mới',
+            message: staticQr?.qrCodeImage
+              ? `Cổng PayOS trả về mã theo số tiền cũ. Đang hiển thị QR cá nhân của người ứng tiền để bạn chuyển đúng ${formatVnd(paymentAmount)}.`
+              : `Cổng PayOS trả về mã theo số tiền cũ. Vui lòng chuyển khoản thủ công đúng ${formatVnd(paymentAmount)} rồi bấm Đã chuyển khoản / Đưa tiền mặt.`,
+          });
+          return;
+        }
         setPayosLink(res);
         setStaticQrResponse(null);
         setQrNotice(null);
       } catch (error) {
-        if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+        if (
+          !isMountedRef.current ||
+          activeSessionIdRef.current !== targetSessionId ||
+          syncEpochRef.current !== epoch
+        ) {
+          return;
+        }
         if (
           error instanceof ApiClientError &&
           error.status === 400 &&
@@ -276,8 +331,14 @@ export default function MatchPaymentScreen() {
           error instanceof ApiClientError
             ? error.message
             : 'Cổng PayOS tạm chưa tạo được mã VietQR động.';
-        const staticQr = await fetchPayerStaticQr(payerId, targetSessionId);
-        if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+        const staticQr = await fetchPayerStaticQr(payerId, targetSessionId, epoch);
+        if (
+          !isMountedRef.current ||
+          activeSessionIdRef.current !== targetSessionId ||
+          syncEpochRef.current !== epoch
+        ) {
+          return;
+        }
         if (staticQr?.qrCodeImage) {
           setQrNotice({
             variant: 'info',
@@ -472,12 +533,16 @@ export default function MatchPaymentScreen() {
     if (!payosLink || !myPayment) return null;
     if (myPayment.status === 'CONFIRMED') return null;
     if (payosLink.payment?.id && payosLink.payment.id !== myPayment.id) return null;
+    const expectedAmount = parseVndAmount(myPayment.amount);
     if (
       myPayment.status === 'PENDING' &&
       payosLink.amount !== undefined &&
       payosLink.amount !== null &&
-      parseVndAmount(payosLink.amount) !== parseVndAmount(myPayment.amount)
+      parseVndAmount(payosLink.amount) !== expectedAmount
     ) {
+      return null;
+    }
+    if (payosLink.qrCode && !hasMatchingQrAmount(payosLink.qrCode, expectedAmount)) {
       return null;
     }
     return payosLink;
@@ -626,22 +691,42 @@ export default function MatchPaymentScreen() {
     };
   }, [screenFocused, myPaymentId, myPaymentStatus, hasOrderCode, sessionId]);
 
-  const activeQrRaw =
-    activePayosLink?.qrCode || myPayment?.qrCode || staticQrResponse?.qrCodeImage || null;
-  const qrImageUri = useMemo(() => toQrImageUri(activeQrRaw), [activeQrRaw]);
-  const isFallbackStaticQr =
-    !activePayosLink?.qrCode && !myPayment?.qrCode && Boolean(staticQrResponse?.qrCodeImage);
+  const myPaymentAmount = parseVndAmount(myPayment?.amount);
+  const hasValidActivePayosQr = Boolean(
+    activePayosLink?.qrCode && hasMatchingQrAmount(activePayosLink.qrCode, myPaymentAmount),
+  );
+  const hasValidCachedPayosQr = Boolean(
+    myPayment?.qrCode && hasMatchingQrAmount(myPayment.qrCode, myPaymentAmount),
+  );
+  const usePayosSource = hasValidActivePayosQr || hasValidCachedPayosQr;
 
-  const effectiveCheckoutUrl = activePayosLink?.checkoutUrl || myPayment?.checkoutUrl || null;
-  const effectiveAccountName =
-    activePayosLink?.accountName ||
-    myPayment?.accountName ||
-    payer?.displayName ||
-    'Thủ quỹ CLB HitDad';
-  const effectiveBin = activePayosLink?.bin || myPayment?.bin;
-  const effectiveBankLabel = getVietBankName(effectiveBin) ?? (payer?.bankInfo?.trim() || null);
-  const effectiveAccountNumber =
-    activePayosLink?.accountNumber?.trim() || myPayment?.accountNumber?.trim() || null;
+  const activeQrRaw = hasValidActivePayosQr
+    ? activePayosLink!.qrCode!
+    : hasValidCachedPayosQr
+      ? myPayment!.qrCode!
+      : (staticQrResponse?.qrCodeImage ?? null);
+  const qrImageUri = useMemo(() => toQrImageUri(activeQrRaw), [activeQrRaw]);
+  const isFallbackStaticQr = !usePayosSource && Boolean(staticQrResponse?.qrCodeImage);
+
+  const effectiveCheckoutUrl = usePayosSource
+    ? (activePayosLink?.checkoutUrl || myPayment?.checkoutUrl || null)
+    : null;
+  const effectiveAccountName = usePayosSource
+    ? ((hasValidActivePayosQr ? activePayosLink?.accountName : myPayment?.accountName) ||
+      payer?.displayName ||
+      'Thủ quỹ CLB HitDad')
+    : (payer?.displayName || 'Thủ quỹ CLB HitDad');
+  const effectiveBin = usePayosSource
+    ? (hasValidActivePayosQr ? activePayosLink?.bin : myPayment?.bin)
+    : undefined;
+  const effectiveBankLabel = usePayosSource
+    ? (getVietBankName(effectiveBin) ?? (payer?.bankInfo?.trim() || null))
+    : (payer?.bankInfo?.trim() || null);
+  const effectiveAccountNumber = usePayosSource
+    ? ((hasValidActivePayosQr
+        ? activePayosLink?.accountNumber?.trim()
+        : myPayment?.accountNumber?.trim()) || null)
+    : null;
 
   const dateParts = formatSessionDateParts(sessionDetail?.playDate ?? '');
   const fallbackMemoDate = dateParts.slashDate !== '--/--' ? dateParts.slashDate.replace('/', '') : '';
@@ -703,7 +788,7 @@ export default function MatchPaymentScreen() {
   });
 
   const handleOpenBankApp = async () => {
-    if (!effectiveCheckoutUrl || markingPaid) return;
+    if (!effectiveCheckoutUrl || !/^https?:\/\//i.test(effectiveCheckoutUrl) || markingPaid) return;
     setAlertPopup(null);
     setIsConfirmingView(true);
     try {
