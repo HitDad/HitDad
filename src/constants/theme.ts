@@ -22,18 +22,24 @@ export const Palette = {
   doneBg: '#F7F9FE',
   selectedBg: '#F4F7FF',
   surfaceMuted: '#EEF2FA',
-  success: '#2F9E44',
+  success: '#16A34A',
   successBg: '#EBFBEE',
   warning: '#D97706',
   warningBg: '#FEF3C7',
   danger: '#DC2626',
   dangerText: '#991B1B',
+  dangerBody: '#B91C1C',
   dangerBg: '#FEF2F2',
   dangerBorder: '#FCA5A5',
+  dialogScrim: 'rgba(10, 42, 107, 0.48)',
+  sheetScrim: 'rgba(10, 42, 107, 0.45)',
   whiteOverlay14: 'rgba(255, 255, 255, 0.14)',
   whiteOverlay16: 'rgba(255, 255, 255, 0.16)',
 } as const;
 
+export const TeamColors = ['#1546C8', '#E8590C', '#2F9E44', '#E03131'] as const;
+
+/** Use primary for accents on surfaces, primaryFill for surfaces carrying onPrimary content. */
 export const Colors = {
   light: {
     text: Palette.navy,
@@ -43,6 +49,7 @@ export const Colors = {
     backgroundElement: Palette.doneBg,
     backgroundSelected: Palette.selectedBg,
     primary: Palette.blue,
+    primaryFill: Palette.blue,
     primaryLight: Palette.blueLight,
     primarySurface: Palette.sky,
     onPrimary: Palette.white,
@@ -60,6 +67,7 @@ export const Colors = {
     warningBackground: Palette.warningBg,
     danger: Palette.danger,
     dangerText: Palette.dangerText,
+    dangerBody: Palette.dangerBody,
     dangerBackground: Palette.dangerBg,
     dangerBorder: Palette.dangerBorder,
     tabIconDefault: Palette.ink2,
@@ -73,6 +81,7 @@ export const Colors = {
     backgroundElement: '#131D35',
     backgroundSelected: '#1A294A',
     primary: '#4B7BF5',
+    primaryFill: '#2853C6',
     primaryLight: Palette.blueLight,
     primarySurface: '#182A54',
     onPrimary: Palette.white,
@@ -90,6 +99,7 @@ export const Colors = {
     warningBackground: '#2D210B',
     danger: '#EF4444',
     dangerText: '#FCA5A5',
+    dangerBody: '#FECACA',
     dangerBackground: '#2F1518',
     dangerBorder: '#7F1D1D',
     tabIconDefault: '#8C9EC4',
@@ -127,7 +137,7 @@ export const TierColors: Record<SkillTier, TierBadgeStyle> = {
     dashed: false,
   },
   C: {
-    background: Palette.selectedBg,
+    background: Palette.white,
     text: Palette.blue,
     border: Palette.line,
     dashed: false,
@@ -152,80 +162,81 @@ export const FontFamilies = {
   beVietnamMedium: 'BeVietnamPro_500Medium',
   beVietnamSemiBold: 'BeVietnamPro_600SemiBold',
   beVietnamBold: 'BeVietnamPro_700Bold',
-  barlowCondensedBold: 'BarlowCondensed_700Bold',
 } as const;
 
-export const Fonts = Platform.select({
-  ios: {
-    sans: FontFamilies.beVietnamRegular,
-    serif: 'ui-serif',
-    rounded: 'ui-rounded',
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: FontFamilies.beVietnamRegular,
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-sans)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
 /**
- * Figma text styles mapped to loaded font family names.
- * Note: `fontWeight` is intentionally omitted when using explicit weight-suffixed
- * font families so Android React Native does not fall back to system Roboto.
+ * Use these roles for text. Be Vietnam Pro is loaded as four explicit weight keys
+ * (400/500/600/700). Select the key instead of adding fontWeight on Android.
+ * Keep screen and card titles bold, body text regular, and controls semibold.
+ * The display line heights preserve the space used by the original Figma layout.
  */
 export const Typography = {
-  hero64: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 64,
-    lineHeight: 70,
+  matchDate: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 46,
+    lineHeight: 58,
+    includeFontPadding: false,
+    fontVariant: ['tabular-nums'],
   },
-  money60: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 60,
-    lineHeight: 66,
+  amount: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 46,
+    lineHeight: 60,
+    includeFontPadding: false,
+    fontVariant: ['tabular-nums'],
   },
-  display40: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 40,
+  currency: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 24,
+    lineHeight: 30,
+    includeFontPadding: false,
+  },
+  screenTitle: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 33,
     lineHeight: 48,
   },
-  date36: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 36,
+  dateTile: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 31,
     lineHeight: 40,
+    fontVariant: ['tabular-nums'],
   },
-  date26: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 26,
+  dateCompact: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 23,
     lineHeight: 30,
+    fontVariant: ['tabular-nums'],
   },
-  cardTitle24: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 24,
+  cardTitle: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 20,
     lineHeight: 31,
   },
-  teamTitle22: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 22,
-    lineHeight: 28,
+  teamTitle: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 18,
+    lineHeight: 24,
+    includeFontPadding: false,
   },
-  time20: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 20,
-    lineHeight: 26,
+  timeLabel: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 18,
+    lineHeight: 22,
+    includeFontPadding: false,
+    fontVariant: ['tabular-nums'],
   },
-  tier15: {
-    fontFamily: FontFamilies.barlowCondensedBold,
-    fontSize: 15,
-    lineHeight: 20,
+  tierBadge: {
+    fontFamily: FontFamilies.beVietnamBold,
+    fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: false,
+  },
+  notificationCount: {
+    fontFamily: FontFamilies.beVietnamSemiBold,
+    fontSize: 11,
+    lineHeight: 12,
+    includeFontPadding: false,
   },
   section15: {
     fontFamily: FontFamilies.beVietnamSemiBold,
@@ -329,7 +340,7 @@ export const BorderWidth = {
   active: 2,
 } as const;
 
-export const Elevation: { card: ViewStyle } = {
+export const Elevation: { card: ViewStyle; offlineBanner: ViewStyle } = {
   card:
     Platform.select<ViewStyle>({
       web: {
@@ -341,6 +352,19 @@ export const Elevation: { card: ViewStyle } = {
         shadowOpacity: 0.14,
         shadowRadius: 15,
         elevation: 6,
+      },
+    }) ?? {},
+  offlineBanner:
+    Platform.select<ViewStyle>({
+      web: {
+        boxShadow: '0px 8px 20px 0px rgba(10, 41, 107, 0.16)',
+      },
+      default: {
+        shadowColor: '#0A296B',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.16,
+        shadowRadius: 12,
+        elevation: 5,
       },
     }) ?? {},
 };

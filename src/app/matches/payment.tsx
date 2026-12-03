@@ -13,12 +13,12 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AuthAlert, AuthButton } from '@/components/auth';
+import { AuthAlert, AuthButton, AuthInput } from '@/components/auth';
+import { AlertPopupModal, type AlertPopupVariant, FormPopupModal } from '@/components/modals';
 import { PaymentMemberRow, VietQRCard } from '@/components/payments';
 import {
   BorderWidth,
@@ -36,6 +36,7 @@ import { paymentService } from '@/services/payments';
 import { sessionService } from '@/services/sessions';
 import { userService } from '@/services/users';
 import type {
+  MarkPaidConflictPayload,
   PaymentItem,
   PayOSLinkResponse,
   SessionDetail,
@@ -48,6 +49,18 @@ import { getVietBankName, toQrImageUri } from '@/utils/qr-code';
 
 type MemberFilter = 'all' | 'actionable' | 'pending' | 'confirmed';
 type DisplayState = 'pending' | 'confirming' | 'confirmed' | 'overview';
+type QrNoticeState = {
+  variant: 'info' | 'warning';
+  title: string;
+  message: string;
+};
+type PaymentAlertState = {
+  variant: AlertPopupVariant;
+  title: string;
+  message: string;
+  retryLabel?: string;
+  onRetry?: () => void;
+};
 
 const PAYOS_POLL_INTERVAL_MS = 4000;
 const MANUAL_POLL_INTERVAL_MS = 5000;
@@ -61,6 +74,35 @@ function formatConfirmTimestamp(iso: string | null | undefined): string | null {
   const dd = String(parsed.getDate()).padStart(2, '0');
   const mm = String(parsed.getMonth() + 1).padStart(2, '0');
   return `${hh}:${min}, ${dd}/${mm}`;
+}
+
+function mergePaymentIntoSessionData(
+  prev: SessionPaymentsResponse | null,
+  updatedPayment: PaymentItem,
+): SessionPaymentsResponse | null {
+  if (!prev) return prev;
+  let found = false;
+  const nextPayments = prev.payments.map((item) => {
+    if (item.id !== updatedPayment.id) return item;
+    found = true;
+    return {
+      ...item,
+      ...updatedPayment,
+      user: updatedPayment.user ?? item.user,
+    };
+  });
+  if (!found) return prev;
+  return {
+    ...prev,
+    payments: nextPayments,
+    summary: {
+      ...prev.summary,
+      pending: nextPayments.filter((p) => p.status === 'PENDING').length,
+      paid: nextPayments.filter((p) => p.status === 'PAID').length,
+      confirmed: nextPayments.filter((p) => p.status === 'CONFIRMED').length,
+      total: nextPayments.length,
+    },
+  };
 }
 
 export default function MatchPaymentScreen() {
@@ -79,7 +121,7 @@ export default function MatchPaymentScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingQr, setLoadingQr] = useState(false);
-  const [qrNotice, setQrNotice] = useState<string | null>(null);
+  const [qrNotice, setQrNotice] = useState<QrNoticeState | null>(null);
   const [isConfirmingView, setIsConfirmingView] = useState(false);
   const [copiedField, setCopiedField] = useState<'account' | 'memo' | null>(null);
 
@@ -89,69 +131,219 @@ export default function MatchPaymentScreen() {
   const [recalculating, setRecalculating] = useState(false);
   const [showCostEditor, setShowCostEditor] = useState(false);
   const [costInput, setCostInput] = useState('');
+  const [costFormError, setCostFormError] = useState<string | null>(null);
   const [savingCost, setSavingCost] = useState(false);
   const [memberFilter, setMemberFilter] = useState<MemberFilter>('all');
 
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [infoBanner, setInfoBanner] = useState<string | null>(null);
+  const [alertPopup, setAlertPopup] = useState<PaymentAlertState | null>(null);
 
+  const isMountedRef = useRef(true);
+  const activeSessionIdRef = useRef(sessionId);
+  const loadedSessionIdRef = useRef<string | null>(null);
+  const loadVersionRef = useRef(0);
+  const syncEpochRef = useRef(0);
   const requestedPayosForIdRef = useRef<string | null>(null);
+  const loadingQrRef = useRef(false);
   const pollInFlightRef = useRef(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkPaymentStatusRef = useRef<(manual?: boolean) => Promise<void>>(async () => undefined);
+  const retryQrRef = useRef<() => void>(() => undefined);
+  const showCostEditorRef = useRef(showCostEditor);
 
-  const fetchPayerStaticQr = useCallback(async (payerId: string | null | undefined) => {
-    if (!payerId) return;
-    try {
-      const qrRes = await userService.getQrCode(payerId);
-      setStaticQrResponse(qrRes);
-    } catch {
-      // Optional static QR fallback — ignore if user has no uploaded QR
-    }
+  useEffect(() => {
+    activeSessionIdRef.current = sessionId;
+  }, [sessionId]);
+
+  useEffect(() => {
+    showCostEditorRef.current = showCostEditor;
+  }, [showCostEditor]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
   }, []);
 
+  useEffect(() => {
+    if (loadedSessionIdRef.current !== null && loadedSessionIdRef.current !== sessionId) {
+      syncEpochRef.current += 1;
+      setPaymentsData(null);
+      setSessionDetail(null);
+      setPayosLink(null);
+      setStaticQrResponse(null);
+      setQrNotice(null);
+      setIsConfirmingView(false);
+      setAlertPopup(null);
+      setCostFormError(null);
+      setCostInput('');
+      setShowCostEditor(false);
+      requestedPayosForIdRef.current = null;
+      setLoading(Boolean(sessionId));
+    }
+  }, [sessionId]);
+
+  const fetchPayerStaticQr = useCallback(
+    async (payerId: string | null | undefined, targetSessionId: string): Promise<UserQRCodeResponse | null> => {
+      if (!payerId) return null;
+      try {
+        const qrRes = await userService.getQrCode(payerId);
+        if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return null;
+        setStaticQrResponse(qrRes);
+        return qrRes;
+      } catch {
+        return null;
+      }
+    },
+    [],
+  );
+
+  const loadPaymentsRef = useRef<
+    (isRefresh?: boolean, options?: { preserveAlert?: boolean; silent?: boolean }) => Promise<void>
+  >(async () => undefined);
+
   const ensurePayosOrFallbackQr = useCallback(
-    async (payment: PaymentItem, payerId: string | null | undefined) => {
+    async (
+      payment: PaymentItem,
+      payerId: string | null | undefined,
+      targetSessionId: string,
+      options?: { explicitUserAction?: boolean },
+    ) => {
       if (payment.status !== 'PENDING') return;
       if (payment.qrCode && payment.checkoutUrl) return;
-      if (requestedPayosForIdRef.current === payment.id) return;
+      if (requestedPayosForIdRef.current === payment.id || loadingQrRef.current) return;
 
       requestedPayosForIdRef.current = payment.id;
+      loadingQrRef.current = true;
       setLoadingQr(true);
       setQrNotice(null);
 
       try {
         const res = await paymentService.createPayosLink(payment.id);
+        if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+        if (res.status === 'CONFIRMED' || res.payment?.status === 'CONFIRMED') {
+          if (res.payment) {
+            setPaymentsData((prev) => mergePaymentIntoSessionData(prev, res.payment));
+          }
+          setPayosLink(null);
+          setStaticQrResponse(null);
+          setQrNotice(null);
+          setIsConfirmingView(false);
+          if (options?.explicitUserAction) {
+            setAlertPopup({
+              variant: 'success',
+              title: 'Cập nhật thanh toán',
+              message: res.message || 'Thanh toán đã được xác nhận thành công!',
+            });
+          }
+          void loadPaymentsRef.current(false, { preserveAlert: true, silent: true });
+          return;
+        }
+        if (res.status === 'PAID' || res.payment?.status === 'PAID') {
+          if (res.payment) {
+            setPaymentsData((prev) => mergePaymentIntoSessionData(prev, res.payment));
+          }
+          setStaticQrResponse(null);
+          setQrNotice(null);
+          setIsConfirmingView(true);
+          if (options?.explicitUserAction) {
+            setAlertPopup({
+              variant: 'info',
+              title: 'Cập nhật thanh toán',
+              message: res.message || 'Đã ghi nhận báo chuyển khoản. Đang chờ xác nhận.',
+            });
+          }
+          void loadPaymentsRef.current(false, { preserveAlert: true, silent: true });
+          return;
+        }
         setPayosLink(res);
+        setStaticQrResponse(null);
+        setQrNotice(null);
       } catch (error) {
+        if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+        if (
+          error instanceof ApiClientError &&
+          error.status === 400 &&
+          error.message.includes('xác nhận')
+        ) {
+          void loadPaymentsRef.current(false, {
+            preserveAlert: !options?.explicitUserAction,
+            silent: !options?.explicitUserAction,
+          });
+          return;
+        }
         const message =
           error instanceof ApiClientError
             ? error.message
             : 'Cổng PayOS tạm chưa tạo được mã VietQR động.';
-        setQrNotice(`${message} Đang hiển thị QR cá nhân của người ứng tiền (nếu có).`);
-        await fetchPayerStaticQr(payerId);
+        const staticQr = await fetchPayerStaticQr(payerId, targetSessionId);
+        if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+        if (staticQr?.qrCodeImage) {
+          setQrNotice({
+            variant: 'info',
+            title: 'Đang dùng QR dự phòng',
+            message: `${message} Đang hiển thị QR cá nhân của người ứng tiền.`,
+          });
+        } else {
+          setQrNotice({
+            variant: 'warning',
+            title: 'Chưa thể tạo mã QR PayOS',
+            message: `${message} Người ứng tiền chưa tải lên mã QR tĩnh. Vui lòng thử lại QR hoặc bấm Đã chuyển khoản / Đưa tiền mặt sau khi chuyển.`,
+          });
+        }
+        if (options?.explicitUserAction) {
+          setAlertPopup({
+            variant: 'error',
+            title: 'Chưa thể tạo mã QR PayOS',
+            message: staticQr?.qrCodeImage
+              ? `${message} Đang hiển thị QR cá nhân của người ứng tiền.`
+              : message,
+            retryLabel: 'Thử lại',
+            onRetry: () => {
+              setAlertPopup(null);
+              retryQrRef.current();
+            },
+          });
+        }
       } finally {
-        setLoadingQr(false);
+        loadingQrRef.current = false;
+        if (isMountedRef.current && activeSessionIdRef.current === targetSessionId) {
+          setLoadingQr(false);
+        }
       }
     },
     [fetchPayerStaticQr],
   );
 
   const loadPayments = useCallback(
-    async (isRefresh = false) => {
-      if (!sessionId) {
+    async (isRefresh = false, options?: { preserveAlert?: boolean; silent?: boolean }) => {
+      const targetSessionId = sessionId;
+      if (!targetSessionId) {
         setLoading(false);
         return;
       }
+      const version = ++loadVersionRef.current;
+      syncEpochRef.current += 1;
       if (isRefresh) {
         setRefreshing(true);
+      } else if (loadedSessionIdRef.current !== targetSessionId) {
+        setLoading(true);
       }
 
       try {
         const [paymentsRes, detailRes] = await Promise.all([
-          paymentService.getBySession(sessionId),
-          sessionService.getDetail(sessionId).catch(() => null),
+          paymentService.getBySession(targetSessionId),
+          sessionService.getDetail(targetSessionId).catch(() => null),
         ]);
+        if (
+          !isMountedRef.current ||
+          activeSessionIdRef.current !== targetSessionId ||
+          loadVersionRef.current !== version
+        ) {
+          return;
+        }
 
+        loadedSessionIdRef.current = targetSessionId;
         setPaymentsData(paymentsRes);
         if (detailRes) {
           setSessionDetail(detailRes.session);
@@ -161,34 +353,91 @@ export default function MatchPaymentScreen() {
           parseVndAmount(paymentsRes.session.totalCost) ||
           parseVndAmount(detailRes?.session.totalCost) ||
           parseVndAmount(paymentsRes.summary?.totalCost);
-        if (resolvedCost > 0) {
-          setCostInput((prev) => prev || String(Math.round(resolvedCost)));
+        if (resolvedCost > 0 && !showCostEditorRef.current) {
+          setCostInput(String(Math.round(resolvedCost)));
         }
 
-        setErrorBanner(null);
+        if (!options?.preserveAlert && !options?.silent) {
+          setAlertPopup((prev) => (prev?.variant === 'error' ? null : prev));
+        }
 
         const mine = currentUserId
           ? paymentsRes.payments.find((p) => p.userId === currentUserId)
           : undefined;
+        const resolvedPayerId = paymentsRes.session.payer?.id ?? detailRes?.session.payer?.id;
 
-        if (mine?.status === 'CONFIRMED') {
+        if (!mine || mine.status === 'CONFIRMED') {
           setIsConfirmingView(false);
-        } else if (mine?.status === 'PENDING') {
-          void ensurePayosOrFallbackQr(mine, paymentsRes.session.payer?.id);
+          setQrNotice(null);
+          setPayosLink(null);
+          setStaticQrResponse(null);
+          requestedPayosForIdRef.current = null;
+        } else if (mine.status === 'PAID') {
+          setQrNotice(null);
+          setStaticQrResponse(null);
+          setPayosLink((prev) => (prev && prev.payment?.id !== mine.id ? null : prev));
+        } else if (mine.status === 'PENDING') {
+          if (
+            (mine.qrCode && mine.checkoutUrl) ||
+            (requestedPayosForIdRef.current !== null && requestedPayosForIdRef.current !== mine.id)
+          ) {
+            setQrNotice(null);
+            setStaticQrResponse(null);
+          }
+          if (requestedPayosForIdRef.current !== null && requestedPayosForIdRef.current !== mine.id) {
+            requestedPayosForIdRef.current = null;
+          }
+          setPayosLink((prev) =>
+            prev &&
+            (prev.payment?.id !== mine.id ||
+              (prev.amount !== undefined &&
+                prev.amount !== null &&
+                parseVndAmount(prev.amount) !== parseVndAmount(mine.amount)))
+              ? null
+              : prev,
+          );
+          void ensurePayosOrFallbackQr(mine, resolvedPayerId, targetSessionId);
         }
       } catch (error) {
-        if (error instanceof ApiClientError) {
-          setErrorBanner(error.message);
-        } else {
-          setErrorBanner('Không thể tải thông tin thanh toán.');
+        if (
+          !isMountedRef.current ||
+          activeSessionIdRef.current !== targetSessionId ||
+          loadVersionRef.current !== version
+        ) {
+          return;
+        }
+        if (!options?.preserveAlert && !options?.silent) {
+          setAlertPopup({
+            variant: 'error',
+            title: 'Không thể tải thông tin thanh toán',
+            message:
+              error instanceof ApiClientError
+                ? error.message
+                : 'Không thể tải thông tin thanh toán.',
+            retryLabel: 'Thử lại',
+            onRetry: () => {
+              setAlertPopup(null);
+              void loadPaymentsRef.current(isRefresh);
+            },
+          });
         }
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (
+          isMountedRef.current &&
+          activeSessionIdRef.current === targetSessionId &&
+          loadVersionRef.current === version
+        ) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [sessionId, currentUserId, ensurePayosOrFallbackQr],
   );
+
+  useEffect(() => {
+    loadPaymentsRef.current = loadPayments;
+  }, [loadPayments]);
 
   useFocusEffect(
     useCallback(() => {
@@ -196,6 +445,11 @@ export default function MatchPaymentScreen() {
       void loadPayments(false);
       return () => {
         setScreenFocused(false);
+        if (copyTimerRef.current) {
+          clearTimeout(copyTimerRef.current);
+          copyTimerRef.current = null;
+        }
+        setCopiedField(null);
       };
     }, [loadPayments]),
   );
@@ -214,60 +468,134 @@ export default function MatchPaymentScreen() {
     [paymentsData, currentUserId],
   );
 
+  const activePayosLink = useMemo(() => {
+    if (!payosLink || !myPayment) return null;
+    if (myPayment.status === 'CONFIRMED') return null;
+    if (payosLink.payment?.id && payosLink.payment.id !== myPayment.id) return null;
+    if (
+      myPayment.status === 'PENDING' &&
+      payosLink.amount !== undefined &&
+      payosLink.amount !== null &&
+      parseVndAmount(payosLink.amount) !== parseVndAmount(myPayment.amount)
+    ) {
+      return null;
+    }
+    return payosLink;
+  }, [payosLink, myPayment]);
+
   const payer = paymentsData?.session.payer ?? sessionDetail?.payer ?? null;
-  const hasOrderCode = Boolean(payosLink?.orderCode || myPayment?.orderCode);
+  const hasOrderCode = Boolean(activePayosLink?.orderCode || myPayment?.orderCode);
 
   const checkPaymentStatus = useCallback(
     async (manual = false) => {
-      if (!myPayment || !sessionId || pollInFlightRef.current) return;
+      const targetSessionId = sessionId;
+      if (!myPayment || !targetSessionId || pollInFlightRef.current) return;
 
       pollInFlightRef.current = true;
       if (manual) {
         setPollingNow(true);
       }
 
+      const epoch = syncEpochRef.current;
+
       try {
         if (hasOrderCode) {
           const statusRes = await paymentService.getPayosStatus(myPayment.id);
+          if (
+            !isMountedRef.current ||
+            activeSessionIdRef.current !== targetSessionId ||
+            (!manual && syncEpochRef.current !== epoch)
+          ) {
+            return;
+          }
           if (statusRes.isPaid || statusRes.status === 'CONFIRMED') {
+            if (statusRes.payment) {
+              setPaymentsData((prev) => mergePaymentIntoSessionData(prev, statusRes.payment));
+            }
             setIsConfirmingView(false);
-            setInfoBanner('Thanh toán đã được xác nhận thành công!');
-            await loadPayments(false);
+            setQrNotice(null);
+            setPayosLink(null);
+            setStaticQrResponse(null);
+            if (manual) {
+              setAlertPopup({
+                variant: 'success',
+                title: 'Cập nhật thanh toán',
+                message: 'Thanh toán đã được xác nhận thành công!',
+              });
+            }
+            await loadPayments(false, { preserveAlert: true, silent: true });
             return;
           }
           if (statusRes.status !== myPayment.status) {
-            await loadPayments(false);
+            if (statusRes.payment) {
+              setPaymentsData((prev) => mergePaymentIntoSessionData(prev, statusRes.payment));
+            }
+            await loadPayments(false, { preserveAlert: true, silent: true });
           } else if (manual) {
-            setInfoBanner(
-              'Chưa ghi nhận giao dịch về tài khoản. Hệ thống vẫn đang tự động kiểm tra.',
-            );
+            setAlertPopup({
+              variant: 'info',
+              title: 'Cập nhật thanh toán',
+              message:
+                myPayment.status === 'PAID'
+                  ? 'Đã ghi nhận báo chuyển khoản. Đang chờ người thu xác nhận hoặc PayOS tự động đối soát.'
+                  : 'Chưa ghi nhận giao dịch về tài khoản. Hệ thống vẫn đang tự động kiểm tra.',
+            });
           }
         } else {
-          const fresh = await paymentService.getBySession(sessionId);
+          const fresh = await paymentService.getBySession(targetSessionId);
+          if (
+            !isMountedRef.current ||
+            activeSessionIdRef.current !== targetSessionId ||
+            syncEpochRef.current !== epoch
+          ) {
+            return;
+          }
           setPaymentsData(fresh);
           const updatedMine = currentUserId
             ? fresh.payments.find((p) => p.userId === currentUserId)
             : undefined;
           if (updatedMine?.status === 'CONFIRMED') {
             setIsConfirmingView(false);
-            setInfoBanner('Người thu / Admin đã xác nhận khoản thanh toán của bạn!');
+            setQrNotice(null);
+            setPayosLink(null);
+            setStaticQrResponse(null);
+            if (manual) {
+              setAlertPopup({
+                variant: 'success',
+                title: 'Cập nhật thanh toán',
+                message: 'Người thu / Admin đã xác nhận khoản thanh toán của bạn!',
+              });
+            }
           } else if (manual) {
-            setInfoBanner(
-              'Người thu chưa bấm xác nhận. Bạn có thể rời màn hình và quay lại sau.',
-            );
+            setAlertPopup({
+              variant: 'info',
+              title: 'Cập nhật thanh toán',
+              message:
+                updatedMine?.status === 'PAID'
+                  ? 'Người thu chưa bấm xác nhận. Bạn có thể rời màn hình và quay lại sau.'
+                  : 'Khoản thanh toán vẫn đang ở trạng thái chờ chuyển.',
+            });
           }
         }
       } catch (error) {
-        if (manual) {
-          setErrorBanner(
-            error instanceof ApiClientError
-              ? error.message
-              : 'Không thể kiểm tra trạng thái thanh toán lúc này.',
-          );
+        if (manual && isMountedRef.current && activeSessionIdRef.current === targetSessionId) {
+          setAlertPopup({
+            variant: 'error',
+            title: 'Không thể kiểm tra thanh toán',
+            message:
+              error instanceof ApiClientError
+                ? error.message
+                : 'Không thể kiểm tra trạng thái thanh toán lúc này.',
+            retryLabel: 'Thử lại',
+            onRetry: () => {
+              setAlertPopup(null);
+              void checkPaymentStatusRef.current(true);
+            },
+          });
         }
       } finally {
         pollInFlightRef.current = false;
-        if (manual) {
+        if (manual && isMountedRef.current) {
           setPollingNow(false);
         }
       }
@@ -276,42 +604,49 @@ export default function MatchPaymentScreen() {
   );
 
   useEffect(() => {
-    if (!screenFocused || !myPayment || myPayment.status === 'CONFIRMED') return;
+    checkPaymentStatusRef.current = checkPaymentStatus;
+  }, [checkPaymentStatus]);
 
-    const shouldPoll = hasOrderCode || myPayment.status === 'PAID';
+  const myPaymentId = myPayment?.id ?? null;
+  const myPaymentStatus = myPayment?.status ?? null;
+
+  useEffect(() => {
+    if (!screenFocused || !myPaymentId || myPaymentStatus === 'CONFIRMED') return;
+
+    const shouldPoll = hasOrderCode || myPaymentStatus === 'PAID';
     if (!shouldPoll) return;
 
     const intervalMs = hasOrderCode ? PAYOS_POLL_INTERVAL_MS : MANUAL_POLL_INTERVAL_MS;
     const timer = setInterval(() => {
-      void checkPaymentStatus(false);
+      void checkPaymentStatusRef.current(false);
     }, intervalMs);
 
     return () => {
       clearInterval(timer);
     };
-  }, [screenFocused, myPayment, hasOrderCode, checkPaymentStatus]);
+  }, [screenFocused, myPaymentId, myPaymentStatus, hasOrderCode, sessionId]);
 
   const activeQrRaw =
-    payosLink?.qrCode || myPayment?.qrCode || staticQrResponse?.qrCodeImage || null;
+    activePayosLink?.qrCode || myPayment?.qrCode || staticQrResponse?.qrCodeImage || null;
   const qrImageUri = useMemo(() => toQrImageUri(activeQrRaw), [activeQrRaw]);
   const isFallbackStaticQr =
-    !payosLink?.qrCode && !myPayment?.qrCode && Boolean(staticQrResponse?.qrCodeImage);
+    !activePayosLink?.qrCode && !myPayment?.qrCode && Boolean(staticQrResponse?.qrCodeImage);
 
-  const effectiveCheckoutUrl = payosLink?.checkoutUrl || myPayment?.checkoutUrl || null;
+  const effectiveCheckoutUrl = activePayosLink?.checkoutUrl || myPayment?.checkoutUrl || null;
   const effectiveAccountName =
-    payosLink?.accountName ||
+    activePayosLink?.accountName ||
     myPayment?.accountName ||
     payer?.displayName ||
     'Thủ quỹ CLB HitDad';
-  const effectiveBin = payosLink?.bin || myPayment?.bin;
-  const effectiveBankLabel = getVietBankName(effectiveBin) ?? payer?.bankInfo ?? null;
+  const effectiveBin = activePayosLink?.bin || myPayment?.bin;
+  const effectiveBankLabel = getVietBankName(effectiveBin) ?? (payer?.bankInfo?.trim() || null);
   const effectiveAccountNumber =
-    payosLink?.accountNumber || myPayment?.accountNumber || payer?.phone || null;
+    activePayosLink?.accountNumber?.trim() || myPayment?.accountNumber?.trim() || null;
 
   const dateParts = formatSessionDateParts(sessionDetail?.playDate ?? '');
   const fallbackMemoDate = dateParts.slashDate !== '--/--' ? dateParts.slashDate.replace('/', '') : '';
   const effectiveMemo =
-    payosLink?.description ||
+    activePayosLink?.description ||
     myPayment?.description ||
     (`HITDAD ${fallbackMemoDate} ${user?.displayName ?? ''}`.trim() || 'HITDAD TIEN SAN');
 
@@ -356,124 +691,288 @@ export default function MatchPaymentScreen() {
     }, 2000);
   };
 
+  const handleRetryQr = () => {
+    if (!myPayment || loadingQrRef.current) return;
+    setAlertPopup(null);
+    requestedPayosForIdRef.current = null;
+    void ensurePayosOrFallbackQr(myPayment, payer?.id, sessionId, { explicitUserAction: true });
+  };
+
+  useEffect(() => {
+    retryQrRef.current = handleRetryQr;
+  });
+
   const handleOpenBankApp = async () => {
-    if (!effectiveCheckoutUrl) return;
-    setErrorBanner(null);
+    if (!effectiveCheckoutUrl || markingPaid) return;
+    setAlertPopup(null);
     setIsConfirmingView(true);
     try {
       await WebBrowser.openBrowserAsync(effectiveCheckoutUrl);
     } catch {
       await Linking.openURL(effectiveCheckoutUrl).catch(() => undefined);
     } finally {
-      void checkPaymentStatus(false);
+      void checkPaymentStatusRef.current(false);
     }
   };
 
   const handleMarkPaid = async () => {
+    const targetSessionId = sessionId;
     if (!myPayment || markingPaid) return;
+    syncEpochRef.current += 1;
     setMarkingPaid(true);
-    setErrorBanner(null);
-    setInfoBanner(null);
+    setAlertPopup(null);
 
     try {
       const res = await paymentService.markPaid(myPayment.id);
-      setIsConfirmingView(true);
-      setInfoBanner(res.message || 'Đã ghi nhận báo chuyển khoản. Đang chờ xác nhận.');
-      await loadPayments(false);
-    } catch (error) {
-      setErrorBanner(
-        error instanceof ApiClientError
-          ? error.message
-          : 'Không thể đánh dấu đã chuyển khoản lúc này.',
+      if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+
+      const syncedPayment = res.payment;
+      const resolvedStatus = res.status ?? syncedPayment?.status ?? 'PAID';
+      setPaymentsData((prev) =>
+        mergePaymentIntoSessionData(
+          prev,
+          syncedPayment ?? { ...myPayment, status: resolvedStatus },
+        ),
       );
+
+      if (resolvedStatus === 'CONFIRMED') {
+        setIsConfirmingView(false);
+        setQrNotice(null);
+        setPayosLink(null);
+        setStaticQrResponse(null);
+        requestedPayosForIdRef.current = null;
+        setAlertPopup({
+          variant: 'success',
+          title: 'Cập nhật thanh toán',
+          message: 'Khoản thanh toán của bạn đã được xác nhận!',
+        });
+      } else {
+        setIsConfirmingView(true);
+        setQrNotice(null);
+        setAlertPopup({
+          variant: 'info',
+          title: 'Cập nhật thanh toán',
+          message: res.alreadyPaid
+            ? 'Khoản thanh toán của bạn đã được báo chuyển trước đó. Đang chờ xác nhận.'
+            : res.message || 'Đã ghi nhận báo chuyển khoản. Đang chờ xác nhận.',
+        });
+      }
+
+      await loadPayments(false, { preserveAlert: true, silent: true });
+    } catch (error) {
+      if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+
+      const conflictPayload =
+        error instanceof ApiClientError && error.raw && typeof error.raw === 'object'
+          ? (error.raw as Partial<MarkPaidConflictPayload>)
+          : undefined;
+
+      const resolvedStatus = conflictPayload?.status ?? conflictPayload?.payment?.status;
+      const isAlreadyConfirmed =
+        error instanceof ApiClientError &&
+        (error.code === 'PAYMENT_ALREADY_CONFIRMED' || resolvedStatus === 'CONFIRMED');
+
+      if (conflictPayload?.payment) {
+        setPaymentsData((prev) =>
+          mergePaymentIntoSessionData(prev, conflictPayload.payment as PaymentItem),
+        );
+      } else if (isAlreadyConfirmed) {
+        setPaymentsData((prev) =>
+          mergePaymentIntoSessionData(prev, { ...myPayment, status: 'CONFIRMED' }),
+        );
+      }
+
+      if (isAlreadyConfirmed) {
+        setIsConfirmingView(false);
+        setQrNotice(null);
+        setPayosLink(null);
+        setStaticQrResponse(null);
+        requestedPayosForIdRef.current = null;
+        setAlertPopup({
+          variant: 'success',
+          title: 'Cập nhật thanh toán',
+          message: 'Khoản thanh toán của bạn đã được xác nhận trước đó!',
+        });
+        await loadPayments(false, { preserveAlert: true, silent: true });
+      } else {
+        if (resolvedStatus === 'PAID') {
+          setIsConfirmingView(true);
+          setQrNotice(null);
+        } else if (resolvedStatus === 'PENDING') {
+          setIsConfirmingView(false);
+        }
+
+        setAlertPopup({
+          variant: 'error',
+          title: 'Không thể cập nhật thanh toán',
+          message:
+            error instanceof ApiClientError
+              ? error.message
+              : 'Không thể đánh dấu đã chuyển khoản lúc này.',
+          retryLabel: 'Thử lại',
+          onRetry: () => {
+            setAlertPopup(null);
+            void handleMarkPaid();
+          },
+        });
+
+        if (error instanceof ApiClientError) {
+          await loadPayments(false, { preserveAlert: true, silent: true });
+        }
+      }
     } finally {
-      setMarkingPaid(false);
+      if (isMountedRef.current) {
+        setMarkingPaid(false);
+      }
     }
   };
 
   const handleConfirmPayment = async (payment: PaymentItem) => {
+    const targetSessionId = sessionId;
     if (!canManagePayments || confirmingId) return;
+    syncEpochRef.current += 1;
     setConfirmingId(payment.id);
-    setErrorBanner(null);
-    setInfoBanner(null);
+    setAlertPopup(null);
 
     try {
       const res = await paymentService.confirm(payment.id);
-      setInfoBanner(
-        res.sessionCompleted
+      if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+      if (res.payment) {
+        setPaymentsData((prev) => mergePaymentIntoSessionData(prev, res.payment));
+      }
+      if (payment.id === myPayment?.id) {
+        setIsConfirmingView(false);
+        setQrNotice(null);
+        setPayosLink(null);
+        setStaticQrResponse(null);
+        requestedPayosForIdRef.current = null;
+      }
+      setAlertPopup({
+        variant: 'success',
+        title: 'Cập nhật thanh toán',
+        message: res.sessionCompleted
           ? 'Đã xác nhận! Toàn bộ thành viên đã nộp đủ, trận đấu chuyển sang Hoàn thành.'
           : res.message || `Đã xác nhận khoản đóng tiền của ${payment.user?.displayName ?? 'thành viên'}.`,
-      );
-      await loadPayments(false);
+      });
+      await loadPayments(false, { preserveAlert: true, silent: true });
     } catch (error) {
-      setErrorBanner(
-        error instanceof ApiClientError
-          ? error.message
-          : 'Không thể xác nhận khoản thanh toán.',
-      );
+      if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+      setAlertPopup({
+        variant: 'error',
+        title: 'Không thể xác nhận thanh toán',
+        message:
+          error instanceof ApiClientError
+            ? error.message
+            : 'Không thể xác nhận khoản thanh toán.',
+        retryLabel: 'Thử lại',
+        onRetry: () => {
+          setAlertPopup(null);
+          void handleConfirmPayment(payment);
+        },
+      });
+      if (error instanceof ApiClientError) {
+        await loadPayments(false, { preserveAlert: true, silent: true });
+      }
     } finally {
-      setConfirmingId(null);
+      if (isMountedRef.current) {
+        setConfirmingId(null);
+      }
     }
   };
 
   const handleRecalculate = async () => {
-    if (!sessionId || !isAdmin || recalculating) return;
+    const targetSessionId = sessionId;
+    if (!targetSessionId || !isAdmin || recalculating) return;
+    syncEpochRef.current += 1;
     setRecalculating(true);
-    setErrorBanner(null);
-    setInfoBanner(null);
+    setAlertPopup(null);
 
     try {
-      const res = await paymentService.recalculateForSession(sessionId);
-      setInfoBanner(
-        res.message ||
+      const res = await paymentService.recalculateForSession(targetSessionId);
+      if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+      setPayosLink(null);
+      setStaticQrResponse(null);
+      setQrNotice(null);
+      setIsConfirmingView(false);
+      requestedPayosForIdRef.current = null;
+      setAlertPopup({
+        variant: 'success',
+        title: 'Cập nhật thanh toán',
+        message:
+          res.message ||
           `Đã tính lại tiền sân: ${formatVnd(res.amountPerPerson)}/người (${res.totalAttendees} người).`,
-      );
-      await loadPayments(false);
+      });
+      await loadPayments(false, { preserveAlert: true, silent: true });
     } catch (error) {
-      setErrorBanner(
-        error instanceof ApiClientError
-          ? error.message
-          : 'Không thể tính lại tiền sân lúc này.',
-      );
+      if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+      setAlertPopup({
+        variant: 'error',
+        title: 'Không thể tính lại tiền sân',
+        message:
+          error instanceof ApiClientError
+            ? error.message
+            : 'Không thể tính lại tiền sân lúc này.',
+        retryLabel: 'Thử lại',
+        onRetry: () => {
+          setAlertPopup(null);
+          void handleRecalculate();
+        },
+      });
     } finally {
-      setRecalculating(false);
+      if (isMountedRef.current) {
+        setRecalculating(false);
+      }
     }
   };
 
   const handleSaveTotalCost = async () => {
-    if (!sessionId || !isAdmin || savingCost) return;
+    const targetSessionId = sessionId;
+    if (!targetSessionId || !isAdmin || savingCost) return;
     const digitsOnly = costInput.replace(/[^\d]/g, '');
     const numericCost = Number.parseInt(digitsOnly, 10);
     if (!Number.isFinite(numericCost) || numericCost <= 0) {
-      setErrorBanner('Vui lòng nhập tổng chi phí hợp lệ (lớn hơn 0đ).');
+      setCostFormError('Vui lòng nhập tổng chi phí hợp lệ (lớn hơn 0đ).');
       return;
     }
 
+    syncEpochRef.current += 1;
     setSavingCost(true);
-    setErrorBanner(null);
-    setInfoBanner(null);
+    setCostFormError(null);
 
     try {
-      await sessionService.update(sessionId, {
+      await sessionService.update(targetSessionId, {
         totalCost: numericCost,
         payerId: payer?.id ?? user?.id,
       });
 
-      const recalc = await paymentService.recalculateForSession(sessionId).catch(() => null);
+      const recalc = await paymentService.recalculateForSession(targetSessionId).catch(() => null);
+      if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
       setShowCostEditor(false);
-      setInfoBanner(
-        recalc?.message ??
+      setCostFormError(null);
+      setPayosLink(null);
+      setStaticQrResponse(null);
+      setQrNotice(null);
+      setIsConfirmingView(false);
+      requestedPayosForIdRef.current = null;
+      setAlertPopup({
+        variant: 'success',
+        title: 'Cập nhật thanh toán',
+        message:
+          recalc?.message ??
           `Đã cập nhật tổng chi phí ${formatVnd(numericCost)}. Nếu chưa có khoản thu, hãy điểm danh và bấm "Tính lại tiền sân".`,
-      );
-      await loadPayments(false);
+      });
+      await loadPayments(false, { preserveAlert: true, silent: true });
     } catch (error) {
-      setErrorBanner(
+      if (!isMountedRef.current || activeSessionIdRef.current !== targetSessionId) return;
+      setCostFormError(
         error instanceof ApiClientError
           ? error.message
           : 'Không thể cập nhật tổng chi phí.',
       );
     } finally {
-      setSavingCost(false);
+      if (isMountedRef.current) {
+        setSavingCost(false);
+      }
     }
   };
 
@@ -525,7 +1024,9 @@ export default function MatchPaymentScreen() {
       caption:
         summary.total > 0
           ? `${formatVnd(perPerson)}/người · ${summary.total} người đóng tiền`
-          : 'Admin có thể nhập tổng chi phí và chia tiền bên dưới',
+          : totalCost > 0
+            ? 'Đã chốt tổng chi phí, chờ chia khoản đóng tiền'
+            : 'Admin có thể nhập tổng chi phí và chia tiền bên dưới',
     };
   })();
 
@@ -535,14 +1036,30 @@ export default function MatchPaymentScreen() {
       : sessionDetail.title
     : 'Quyết toán tiền sân';
 
-  const hasHeroOverlap = !loading && Boolean(paymentsData) && !errorBanner && !infoBanner;
+  const handleOpenCostEditor = () => {
+    setCostInput(totalCost > 0 ? String(Math.round(totalCost)) : '');
+    setCostFormError(null);
+    setShowCostEditor(true);
+  };
+
+  const handleCloseCostEditor = () => {
+    if (savingCost) return;
+    setShowCostEditor(false);
+    setCostFormError(null);
+  };
+
+  const hasHeroOverlap = !loading && Boolean(paymentsData);
+  const amountText = heroMeta.amount;
+  const amountPrefix = amountText.endsWith('đ') ? amountText.slice(0, -1) : amountText;
+  const amountSuffix = amountText.endsWith('đ') ? 'đ' : '';
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
 
       <ScrollView
         style={styles.flex}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -557,9 +1074,9 @@ export default function MatchPaymentScreen() {
           style={[
             styles.header,
             {
-              backgroundColor: colors.primary,
+              backgroundColor: colors.primaryFill,
               paddingTop: insets.top + 6,
-              paddingBottom: hasHeroOverlap ? 48 : 22,
+              paddingBottom: hasHeroOverlap ? 47 : 22,
             },
           ]}>
           <Image
@@ -581,7 +1098,7 @@ export default function MatchPaymentScreen() {
                   { backgroundColor: colors.onPrimaryOverlay },
                   pressed && styles.pressed,
                 ]}>
-                <Ionicons name="arrow-back" size={18} color={colors.onPrimary} />
+                <Ionicons name="chevron-back" size={20} color={colors.onPrimary} />
               </Pressable>
 
               <View style={styles.headerTitleCol}>
@@ -606,8 +1123,16 @@ export default function MatchPaymentScreen() {
               <Text style={[Typography.meta13, { color: colors.onPrimaryMuted }]}>
                 {heroMeta.label}
               </Text>
-              <Text style={[Typography.money60, { color: colors.onPrimary }]}>
-                {heroMeta.amount}
+              <Text
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                style={[Typography.amount, { color: colors.onPrimary }]}>
+                {amountPrefix}
+                {amountSuffix ? (
+                  <Text style={[Typography.currency, { color: colors.onPrimary }]}>
+                    {amountSuffix}
+                  </Text>
+                ) : null}
               </Text>
               <Text numberOfLines={2} style={[Typography.meta13, { color: colors.onPrimaryMuted }]}>
                 {heroMeta.caption}
@@ -617,11 +1142,6 @@ export default function MatchPaymentScreen() {
         </View>
 
         <View style={styles.body}>
-          {errorBanner ? <AuthAlert title="Thông báo lỗi" message={errorBanner} /> : null}
-          {infoBanner ? (
-            <AuthAlert variant="success" title="Cập nhật thanh toán" message={infoBanner} />
-          ) : null}
-
           {loading ? (
             <View style={styles.loadingBox}>
               <ActivityIndicator size="large" color={colors.primary} />
@@ -639,15 +1159,9 @@ export default function MatchPaymentScreen() {
             </View>
           ) : (
             <>
-              {/* Top Interactive State Card (03 / 03c / 03b) */}
+              {/* Top Interactive QR Card (03) */}
               {displayState === 'pending' && myPayment ? (
-                <View style={hasHeroOverlap ? styles.heroCardOverlap : undefined}>
-                  {qrNotice ? (
-                    <View style={styles.noticeGap}>
-                      <AuthAlert variant="info" title="Đang dùng QR dự phòng" message={qrNotice} />
-                    </View>
-                  ) : null}
-
+                <View style={[styles.pendingGroup, hasHeroOverlap && styles.qrHeroOverlap]}>
                   <VietQRCard
                     qrImageUri={qrImageUri}
                     loadingQr={loadingQr}
@@ -657,13 +1171,31 @@ export default function MatchPaymentScreen() {
                     accountNumber={effectiveAccountNumber}
                     transferMemo={effectiveMemo}
                     copiedField={copiedField}
-                    onCopyAccount={() => void handleCopy('account', effectiveAccountNumber)}
+                    onCopyAccount={
+                      effectiveAccountNumber
+                        ? () => void handleCopy('account', effectiveAccountNumber)
+                        : undefined
+                    }
                     onCopyMemo={() => void handleCopy('memo', effectiveMemo)}
-                    onRetryQr={() => {
-                      requestedPayosForIdRef.current = null;
-                      void ensurePayosOrFallbackQr(myPayment, payer?.id);
-                    }}
+                    onRetryQr={handleRetryQr}
                   />
+
+                  {qrNotice ? (
+                    <View style={styles.noticeStack}>
+                      <AuthAlert
+                        variant={qrNotice.variant}
+                        title={qrNotice.title}
+                        message={qrNotice.message}
+                      />
+                      {!loadingQr ? (
+                        <AuthButton
+                          label="Thử tạo lại QR PayOS"
+                          variant="secondary"
+                          onPress={handleRetryQr}
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
 
                   {effectiveCheckoutUrl ? (
                     <AuthButton
@@ -671,93 +1203,17 @@ export default function MatchPaymentScreen() {
                       variant="secondary"
                       onPress={() => void handleMarkPaid()}
                       loading={markingPaid}
-                      style={styles.secondaryActionBtn}
                     />
                   ) : null}
                 </View>
               ) : null}
 
-              {displayState === 'confirming' && myPayment ? (
-                <View
-                  style={[
-                    styles.card,
-                    Elevation.card,
-                    hasHeroOverlap && styles.heroCardOverlap,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                  ]}>
-                  <View style={styles.stateRow}>
-                    <View style={[styles.stateIcon, { backgroundColor: colors.primarySurface }]}>
-                      <ActivityIndicator size="small" color={colors.primary} />
-                    </View>
-                    <View style={styles.stateTextCol}>
-                      <Text style={[Typography.title14, { color: colors.text }]}>
-                        {hasOrderCode
-                          ? 'Đang tự động kiểm tra giao dịch PayOS'
-                          : 'Đã báo chuyển khoản thành công'}
-                      </Text>
-                      <Text style={[Typography.small12, { color: colors.textSecondary }]}>
-                        {hasOrderCode
-                          ? 'Hệ thống tự động cập nhật ngay khi tiền về tài khoản. Nếu bạn đưa tiền mặt, người thu cũng có thể bấm xác nhận.'
-                          : 'Khoản đóng tiền của bạn đang chờ người ứng tiền hoặc Admin xác nhận.'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.inlineBtnsRow}>
-                    <AuthButton
-                      label="Kiểm tra ngay"
-                      variant="secondary"
-                      onPress={() => void checkPaymentStatus(true)}
-                      loading={pollingNow}
-                      style={styles.flex}
-                    />
-                    {myPayment.status === 'PENDING' ? (
-                      <AuthButton
-                        label="Xem lại mã QR"
-                        variant="secondary"
-                        onPress={() => setIsConfirmingView(false)}
-                        style={styles.flex}
-                      />
-                    ) : null}
-                  </View>
-                </View>
-              ) : null}
-
-              {displayState === 'confirmed' && myPayment ? (
-                <View
-                  style={[
-                    styles.card,
-                    Elevation.card,
-                    hasHeroOverlap && styles.heroCardOverlap,
-                    { backgroundColor: colors.surface, borderColor: colors.success },
-                  ]}>
-                  <View style={styles.stateRow}>
-                    <View style={[styles.stateIcon, { backgroundColor: colors.successBackground }]}>
-                      <Ionicons name="checkmark-circle" size={24} color={colors.success} />
-                    </View>
-                    <View style={styles.stateTextCol}>
-                      <Text style={[Typography.title14, { color: colors.success }]}>
-                        {dateParts.slashDate !== '--/--'
-                          ? `Đã gạch nợ buổi ${dateParts.slashDate}`
-                          : 'Đã hoàn tất thanh toán'}
-                      </Text>
-                      <Text style={[Typography.small12, { color: colors.textSecondary }]}>
-                        {formatConfirmTimestamp(myPayment.confirmedAt)
-                          ? `Xác nhận lúc ${formatConfirmTimestamp(myPayment.confirmedAt)}`
-                          : 'Khoản tiền sân của bạn đã được xác nhận'}
-                        {payer ? ` · Người thu: ${payer.displayName}` : ''}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              ) : null}
-
-              {/* Bill Split Summary Card (Figma Bill split aligned with API v1.2.4) */}
+              {/* Bill Split Summary Card (Figma Bill split; floats over hero on 03c / 03b) */}
               <View
                 style={[
-                  styles.card,
-                  displayState === 'overview' && hasHeroOverlap && styles.heroCardOverlap,
-                  displayState === 'overview' && hasHeroOverlap && Elevation.card,
+                  styles.billCard,
+                  displayState !== 'pending' && hasHeroOverlap && styles.billHeroOverlap,
+                  displayState !== 'pending' && hasHeroOverlap && Elevation.card,
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}>
                 <View style={styles.billRow}>
@@ -791,9 +1247,7 @@ export default function MatchPaymentScreen() {
                   </Text>
                 </View>
 
-                <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-                <View style={styles.billRow}>
+                <View style={[styles.billRow, styles.billTotalRow, { borderTopColor: colors.border }]}>
                   <Text style={[Typography.metaStrong13, { color: colors.text }]}>
                     {displayState === 'confirmed'
                       ? 'Bạn đã chuyển'
@@ -801,11 +1255,85 @@ export default function MatchPaymentScreen() {
                         ? 'Bạn cần chuyển'
                         : 'Mỗi người'}
                   </Text>
-                  <Text style={[Typography.section15, { color: colors.primary }]}>
-                    {formatVnd(myShareAmount)}
+                  <Text style={[Typography.metaStrong13, { color: colors.primary }]}>
+                    {myPayment || perPerson > 0 ? formatVnd(myShareAmount) : '--'}
                   </Text>
                 </View>
               </View>
+
+              {/* Confirming / Confirmed Status Details & Actions */}
+              {displayState === 'confirming' && myPayment ? (
+                <View
+                  style={[
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}>
+                  <View style={styles.stateRow}>
+                    <View style={[styles.stateIcon, { backgroundColor: colors.primarySurface }]}>
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    </View>
+                    <View style={styles.stateTextCol}>
+                      <Text style={[Typography.title14, { color: colors.text }]}>
+                        {myPayment.status === 'PAID'
+                          ? 'Đã báo chuyển khoản · Chờ xác nhận'
+                          : 'Đang tự động kiểm tra giao dịch PayOS'}
+                      </Text>
+                      <Text style={[Typography.small12, { color: colors.textSecondary }]}>
+                        {myPayment.status === 'PAID'
+                          ? hasOrderCode
+                            ? 'Khoản đóng tiền đang chờ người thu xác nhận hoặc PayOS tự động đối soát.'
+                            : 'Khoản đóng tiền của bạn đang chờ người ứng tiền hoặc Admin xác nhận.'
+                          : 'Hệ thống tự động cập nhật ngay khi tiền về tài khoản. Nếu bạn đưa tiền mặt, người thu cũng có thể bấm xác nhận.'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.inlineBtnsRow}>
+                    <AuthButton
+                      label="Kiểm tra ngay"
+                      variant="secondary"
+                      onPress={() => void checkPaymentStatus(true)}
+                      loading={pollingNow}
+                      style={styles.flex}
+                    />
+                    {myPayment.status === 'PENDING' ? (
+                      <AuthButton
+                        label="Xem lại mã QR"
+                        variant="secondary"
+                        onPress={() => setIsConfirmingView(false)}
+                        style={styles.flex}
+                      />
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
+
+              {displayState === 'confirmed' && myPayment ? (
+                <View
+                  style={[
+                    styles.card,
+                    { backgroundColor: colors.backgroundElement, borderColor: colors.border },
+                  ]}>
+                  <View style={styles.stateRow}>
+                    <View style={[styles.stateIcon, { backgroundColor: colors.successBackground }]}>
+                      <Ionicons name="checkmark-circle" size={24} color={colors.success} />
+                    </View>
+                    <View style={styles.stateTextCol}>
+                      <Text style={[Typography.title14, { color: colors.success }]}>
+                        {dateParts.slashDate !== '--/--'
+                          ? `Đã gạch nợ buổi ${dateParts.slashDate}`
+                          : 'Đã hoàn tất thanh toán'}
+                      </Text>
+                      <Text style={[Typography.small12, { color: colors.textSecondary }]}>
+                        {formatConfirmTimestamp(myPayment.confirmedAt)
+                          ? `Xác nhận lúc ${formatConfirmTimestamp(myPayment.confirmedAt)}`
+                          : 'Khoản tiền sân của bạn đã được xác nhận'}
+                        {payer ? ` · Người thu: ${payer.displayName}` : ''}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              ) : null}
 
               {/* Collection Progress & Members Breakdown */}
               <View style={styles.sectionBlock}>
@@ -894,6 +1422,7 @@ export default function MatchPaymentScreen() {
                             isCurrentUser={item.userId === user?.id}
                             canConfirm={canManagePayments}
                             confirming={confirmingId === item.id}
+                            disabled={Boolean(confirmingId)}
                             onConfirm={() => {
                               void handleConfirmPayment(item);
                             }}
@@ -928,59 +1457,16 @@ export default function MatchPaymentScreen() {
                       Quản lý chi phí (Admin)
                     </Text>
                     <Pressable
-                      onPress={() => setShowCostEditor((prev) => !prev)}
+                      testID="open-cost-editor-btn"
+                      onPress={handleOpenCostEditor}
                       hitSlop={6}
                       accessibilityRole="button"
                       style={({ pressed }) => pressed && styles.pressed}>
                       <Text style={[Typography.metaStrong13, { color: colors.primary }]}>
-                        {showCostEditor ? 'Đóng' : 'Sửa tổng chi phí'}
+                        Sửa tổng chi phí
                       </Text>
                     </Pressable>
                   </View>
-
-                  {showCostEditor ? (
-                    <View style={styles.costEditor}>
-                      <Text style={[Typography.small12, { color: colors.textSecondary }]}>
-                        Nhập tổng chi phí trận (VND)
-                      </Text>
-                      <View style={styles.costInputRow}>
-                        <TextInput
-                          value={costInput}
-                          onChangeText={setCostInput}
-                          placeholder="Ví dụ: 900000"
-                          placeholderTextColor={colors.textSecondary}
-                          keyboardType="number-pad"
-                          style={[
-                            styles.costInput,
-                            Typography.body14,
-                            {
-                              backgroundColor: colors.backgroundElement,
-                              borderColor: colors.border,
-                              color: colors.text,
-                            },
-                          ]}
-                        />
-                        <Pressable
-                          onPress={() => void handleSaveTotalCost()}
-                          disabled={savingCost}
-                          accessibilityRole="button"
-                          style={({ pressed }) => [
-                            styles.saveCostBtn,
-                            { backgroundColor: colors.primary },
-                            savingCost && styles.disabled,
-                            pressed && !savingCost && styles.pressed,
-                          ]}>
-                          {savingCost ? (
-                            <ActivityIndicator size="small" color={colors.onPrimary} />
-                          ) : (
-                            <Text style={[Typography.chip12, { color: colors.onPrimary }]}>
-                              Lưu & Chia
-                            </Text>
-                          )}
-                        </Pressable>
-                      </View>
-                    </View>
-                  ) : null}
 
                   <AuthButton
                     label="Tính lại tiền sân"
@@ -1006,7 +1492,7 @@ export default function MatchPaymentScreen() {
             {
               backgroundColor: colors.surface,
               borderTopColor: colors.border,
-              paddingBottom: Math.max(insets.bottom, 16),
+              paddingBottom: Math.max(insets.bottom + 8, 30),
             },
           ]}>
           <View style={styles.footerInner}>
@@ -1015,6 +1501,7 @@ export default function MatchPaymentScreen() {
                 <>
                   <AuthButton
                     label="Mở app ngân hàng"
+                    disabled={markingPaid}
                     onPress={() => void handleOpenBankApp()}
                   />
                   <Text
@@ -1038,15 +1525,19 @@ export default function MatchPaymentScreen() {
             ) : displayState === 'confirming' ? (
               <>
                 <AuthButton
-                  label={effectiveCheckoutUrl ? 'Mở lại app ngân hàng' : 'Kiểm tra trạng thái ngay'}
+                  label={
+                    myPayment?.status !== 'PAID' && effectiveCheckoutUrl
+                      ? 'Mở lại app ngân hàng'
+                      : 'Kiểm tra trạng thái ngay'
+                  }
                   onPress={() => {
-                    if (effectiveCheckoutUrl) {
+                    if (myPayment?.status !== 'PAID' && effectiveCheckoutUrl) {
                       void handleOpenBankApp();
                     } else {
                       void checkPaymentStatus(true);
                     }
                   }}
-                  loading={!effectiveCheckoutUrl && pollingNow}
+                  loading={!(myPayment?.status !== 'PAID' && effectiveCheckoutUrl) && pollingNow}
                 />
                 <Text
                   style={[Typography.small12, styles.footerCaption, { color: colors.textSecondary }]}>
@@ -1075,6 +1566,43 @@ export default function MatchPaymentScreen() {
           </View>
         </View>
       ) : null}
+
+      <FormPopupModal
+        testID="cost-editor-modal"
+        visible={showCostEditor}
+        title="Sửa tổng chi phí"
+        subtitle="Nhập tổng chi phí trận đấu (VND) để chia đều cho thành viên và khách đã check-in."
+        errorMessage={costFormError}
+        busy={savingCost}
+        cancelLabel="Hủy"
+        submitLabel="Lưu"
+        onCancel={handleCloseCostEditor}
+        onSubmit={() => void handleSaveTotalCost()}>
+        <AuthInput
+          testID="cost-editor-input"
+          label="Tổng chi phí trận (VND)"
+          placeholder="Ví dụ: 900000"
+          value={costInput}
+          onChangeText={(text) => {
+            setCostInput(text);
+            if (costFormError) setCostFormError(null);
+          }}
+          keyboardType="number-pad"
+          editable={!savingCost}
+          helperText="Hệ thống sẽ tự chia lại tiền sân theo danh sách đã điểm danh."
+        />
+      </FormPopupModal>
+
+      <AlertPopupModal
+        testID="payment-alert-modal"
+        visible={Boolean(alertPopup)}
+        variant={alertPopup?.variant ?? 'info'}
+        title={alertPopup?.title ?? ''}
+        message={alertPopup?.message}
+        onClose={() => setAlertPopup(null)}
+        retryLabel={alertPopup?.retryLabel}
+        onRetry={alertPopup?.onRetry}
+      />
     </View>
   );
 }
@@ -1101,10 +1629,10 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    gap: 14,
+    gap: 16,
   },
   topBar: {
-    minHeight: 46,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -1132,20 +1660,24 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   body: {
-    padding: Spacing.screen,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
     width: '100%',
-    maxWidth: MaxContentWidth + Spacing.screen * 2,
+    maxWidth: MaxContentWidth + Spacing.lg * 2,
     alignSelf: 'center',
     gap: Spacing.lg,
   },
-  heroCardOverlap: {
-    marginTop: -38,
+  pendingGroup: {
+    gap: Spacing.lg,
   },
-  noticeGap: {
-    marginBottom: Spacing.md,
+  qrHeroOverlap: {
+    marginTop: -30,
   },
-  secondaryActionBtn: {
-    marginTop: Spacing.md,
+  billHeroOverlap: {
+    marginTop: -36,
+  },
+  noticeStack: {
+    gap: Spacing.md,
   },
   loadingBox: {
     paddingVertical: 48,
@@ -1156,6 +1688,12 @@ const styles = StyleSheet.create({
     borderWidth: BorderWidth.default,
     padding: Spacing.lg,
     gap: Spacing.md,
+  },
+  billCard: {
+    borderRadius: Radius.xl,
+    borderWidth: BorderWidth.default,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 6,
   },
   stateRow: {
     flexDirection: 'row',
@@ -1184,13 +1722,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: Spacing.md,
+    paddingVertical: 9,
+  },
+  billTotalRow: {
+    borderTopWidth: BorderWidth.hairline,
   },
   billRightText: {
     flexShrink: 1,
     textAlign: 'right',
-  },
-  divider: {
-    height: 1,
   },
   sectionBlock: {
     gap: Spacing.md,
@@ -1231,33 +1770,10 @@ const styles = StyleSheet.create({
     borderWidth: BorderWidth.default,
     padding: Spacing.md,
   },
-  costEditor: {
-    gap: Spacing.sm,
-  },
-  costInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  costInput: {
-    flex: 1,
-    height: 42,
-    borderRadius: Radius.md,
-    borderWidth: BorderWidth.default,
-    paddingHorizontal: 12,
-  },
-  saveCostBtn: {
-    height: 42,
-    paddingHorizontal: 14,
-    borderRadius: Radius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
   footer: {
     borderTopWidth: BorderWidth.hairline,
     paddingTop: 12,
-    paddingHorizontal: Spacing.screen,
+    paddingHorizontal: Spacing.lg,
   },
   footerInner: {
     width: '100%',
@@ -1267,9 +1783,6 @@ const styles = StyleSheet.create({
   },
   footerCaption: {
     textAlign: 'center',
-  },
-  disabled: {
-    opacity: 0.6,
   },
   pressed: {
     opacity: 0.78,

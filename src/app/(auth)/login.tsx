@@ -123,14 +123,6 @@ export default function LoginScreen() {
           </View>
         </>
       }>
-      {serverAlert ? (
-        <AuthAlert
-          variant={serverAlert.variant}
-          title={serverAlert.title}
-          message={serverAlert.message}
-        />
-      ) : null}
-
       <View style={styles.fields}>
         <AuthInput
           label="Tên đăng nhập hoặc Email"
@@ -174,6 +166,14 @@ export default function LoginScreen() {
           onSubmitEditing={handleSubmit}
         />
       </View>
+
+      {serverAlert ? (
+        <AuthAlert
+          variant={serverAlert.variant}
+          title={serverAlert.title}
+          message={serverAlert.message}
+        />
+      ) : null}
     </AuthScreenShell>
   );
 }
