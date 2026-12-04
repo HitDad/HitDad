@@ -49,6 +49,15 @@ export interface SessionPaymentsResponse {
 export interface MarkPaidResponse {
   message: string;
   payment: PaymentItem;
+  alreadyPaid?: boolean;
+  status?: PaymentStatus;
+}
+
+export interface MarkPaidConflictPayload {
+  error: string;
+  code?: 'PAYMENT_ALREADY_CONFIRMED' | 'PAYMENT_INVALID_STATE' | string;
+  status?: PaymentStatus;
+  payment?: PaymentItem;
 }
 
 export interface ConfirmPaymentResponse {
@@ -58,15 +67,17 @@ export interface ConfirmPaymentResponse {
 }
 
 export interface PayOSLinkResponse {
+  status?: PaymentStatus;
+  message?: string;
   payment: PaymentItem;
-  orderCode: number;
-  checkoutUrl: string;
-  qrCode: string;
-  amount: number;
-  description: string;
-  accountName: string;
-  accountNumber: string;
-  bin: string;
+  orderCode?: number;
+  checkoutUrl?: string;
+  qrCode?: string;
+  amount?: number;
+  description?: string;
+  accountName?: string;
+  accountNumber?: string;
+  bin?: string;
 }
 
 export interface PayOSStatusResponse {

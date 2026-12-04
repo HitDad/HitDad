@@ -6,7 +6,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <HitDadTabBar {...props} />}
-      screenOptions={{ headerShown: false }}>
+      screenOptions={{ headerShown: false, animation: 'none' }}>
       <Tabs.Screen name="index" options={{ title: 'Lịch đá' }} />
       <Tabs.Screen name="club" options={{ title: 'CLB' }} />
       <Tabs.Screen name="profile" options={{ title: 'Tôi' }} />

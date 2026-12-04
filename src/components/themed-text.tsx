@@ -1,6 +1,6 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { Text, type TextProps, type TextStyle } from 'react-native';
 
-import { Fonts, ThemeColor, Typography, type TypographyVariant } from '@/constants/theme';
+import { FontFamilies, type ThemeColor, Typography, type TypographyVariant } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
@@ -17,51 +17,20 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const theme = useTheme();
-  const typographyStyle = variant ? Typography[variant] : styles[type];
+  const typographyStyle = variant ? Typography[variant] : textStyles[type];
 
-  return (
-    <Text style={[{ color: theme[themeColor ?? 'text'] }, typographyStyle, style]} {...rest} />
-  );
+  const color = theme[themeColor ?? (type === 'linkPrimary' ? 'primary' : 'text')];
+
+  return <Text style={[typographyStyle, { color }, style]} {...rest} />;
 }
 
-const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
-  },
-});
+const textStyles = {
+  small: Typography.bodyMedium14,
+  smallBold: { ...Typography.body14, fontFamily: FontFamilies.beVietnamBold },
+  default: { ...Typography.bodyMedium14, fontSize: 16, lineHeight: 24 },
+  title: Typography.screenTitle,
+  subtitle: Typography.cardTitle,
+  link: { ...Typography.body14, lineHeight: 30 },
+  linkPrimary: { ...Typography.body14, lineHeight: 30 },
+  code: Typography.chip12,
+} as const satisfies Record<NonNullable<ThemedTextProps['type']>, TextStyle>;

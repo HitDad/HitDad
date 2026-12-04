@@ -1,4 +1,3 @@
-import { BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import {
   BeVietnamPro_400Regular,
   BeVietnamPro_500Medium,
@@ -9,6 +8,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { ActivityIndicator, Platform, StyleSheet, useColorScheme, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
@@ -19,13 +19,13 @@ SplashScreen.preventAutoHideAsync();
 function RootNavigator() {
   const colorScheme = useColorScheme();
   const colors = useTheme();
+  const reduceMotion = useReducedMotion();
   const { isAuthenticated, isHydrating } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_500Medium,
     BeVietnamPro_600SemiBold,
     BeVietnamPro_700Bold,
-    BarlowCondensed_700Bold,
   });
 
   const fontsReady = fontsLoaded || Boolean(fontError) || Platform.OS === 'web';
@@ -44,14 +44,14 @@ function RootNavigator() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AnimatedSplashOverlay />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default' }}>
         <Stack.Protected guard={!isAuthenticated} redirectTo="/">
-          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={isAuthenticated} redirectTo="/(auth)/login">
-          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="notifications" />
-          <Stack.Screen name="matches/create" />
+          <Stack.Screen name="matches/create" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="matches/payment" />
           <Stack.Screen name="matches/[id]" />
         </Stack.Protected>

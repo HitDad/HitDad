@@ -10,6 +10,8 @@ export interface UserSummary {
   id: string;
   displayName: string;
   avatar: string | null;
+  tier?: ApiSkillTier;
+  isGoalkeeper?: boolean;
 }
 
 export interface UserMember {

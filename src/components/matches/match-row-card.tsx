@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { FeedbackPressable } from '@/components/ui/feedback-pressable';
 import { BorderWidth, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { SessionDetail } from '@/types';
@@ -64,27 +65,31 @@ export function MatchRowCard({
   const isHighlightedChip = !isDone && myVote?.status === 'JOIN';
 
   return (
-    <Pressable
+    <FeedbackPressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      style={[
         styles.row,
         {
           backgroundColor: isDone ? colors.backgroundElement : colors.surface,
           borderColor: colors.border,
         },
-        pressed && styles.pressed,
       ]}>
       <View style={styles.dateCol}>
         <Text
           numberOfLines={1}
           style={[
-            Typography.date26,
+            Typography.dateCompact,
             { color: isDone ? colors.textSecondary : colors.primary },
           ]}>
           {dateParts.dayNumber}
         </Text>
-        <Text numberOfLines={1} style={[Typography.caption11, { color: colors.textSecondary }]}>
+        <Text
+          numberOfLines={1}
+          style={[
+            Typography.caption11,
+            { color: isDone ? colors.textSecondary : colors.primary },
+          ]}>
           {dateParts.monthLabel}
         </Text>
       </View>
@@ -120,7 +125,7 @@ export function MatchRowCard({
           {badgeLabel}
         </Text>
       </View>
-    </Pressable>
+    </FeedbackPressable>
   );
 }
 
@@ -133,9 +138,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: Radius.card,
     borderWidth: BorderWidth.default,
-  },
-  pressed: {
-    opacity: 0.85,
   },
   dateCol: {
     minWidth: 46,

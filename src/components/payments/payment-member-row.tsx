@@ -11,6 +11,7 @@ export interface PaymentMemberRowProps {
   isCurrentUser: boolean;
   canConfirm: boolean;
   confirming?: boolean;
+  disabled?: boolean;
   onConfirm?: () => void;
 }
 
@@ -33,10 +34,12 @@ export function PaymentMemberRow({
   isCurrentUser,
   canConfirm,
   confirming = false,
+  disabled = false,
   onConfirm,
 }: PaymentMemberRowProps) {
   const colors = useTheme();
   const displayName = item.user?.displayName ?? 'Thành viên';
+  const isBusy = confirming || disabled;
 
   const statusMeta = {
     CONFIRMED: {
@@ -113,13 +116,13 @@ export function PaymentMemberRow({
         {showConfirmBtn ? (
           <Pressable
             onPress={onConfirm}
-            disabled={confirming}
+            disabled={isBusy}
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.confirmBtn,
-              { backgroundColor: colors.primary },
-              confirming && styles.confirmDisabled,
-              pressed && !confirming && styles.pressed,
+              { backgroundColor: colors.primaryFill },
+              isBusy && styles.confirmDisabled,
+              pressed && !isBusy && styles.pressed,
             ]}>
             {confirming ? (
               <ActivityIndicator size="small" color={colors.onPrimary} />
@@ -146,10 +149,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: Radius.card,
-    borderWidth: BorderWidth.hairline,
+    borderWidth: BorderWidth.default,
   },
   avatar: {
     width: 36,
