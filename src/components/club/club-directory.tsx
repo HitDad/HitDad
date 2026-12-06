@@ -61,43 +61,88 @@ export function ClubHeaderActions({
   unreadCount = 0,
   displayName,
   avatar,
+  isGuest = false,
+  isAuthenticated = true,
 }: {
   unreadCount?: number;
   displayName?: string | null;
   avatar?: string | null;
+  isGuest?: boolean;
+  isAuthenticated?: boolean;
 }) {
   const colors = useTheme();
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null);
   const trimmedAvatar = avatar?.trim() || null;
   const showAvatarImage = Boolean(trimmedAvatar && failedAvatarUri !== trimmedAvatar);
 
+  if (isGuest && !isAuthenticated) {
+    return (
+      <View style={styles.headerActions}>
+        <Pressable
+          testID="header-login-btn"
+          onPress={() => router.push('/(auth)/login')}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Đăng nhập"
+          style={({ pressed }) => [
+            styles.guestLoginPill,
+            { backgroundColor: Palette.white },
+            pressed && styles.pressed,
+          ]}>
+          <Ionicons name="log-in-outline" size={16} color={Palette.blue} />
+          <Text numberOfLines={1} style={[Typography.metaStrong13, { color: Palette.blue }]}>
+            Đăng nhập
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.headerActions}>
-      <Pressable
-        testID="header-notifications-btn"
-        onPress={() => router.push('/notifications')}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel="Thông báo"
-        style={({ pressed }) => [
-          styles.bellButton,
-          { backgroundColor: colors.onPrimaryOverlay },
-          pressed && styles.pressed,
-        ]}>
-        <Ionicons name="notifications-outline" size={24} color={colors.onPrimary} />
-        {unreadCount > 0 ? (
-          <View
-            testID="header-notifications-badge"
-            style={[
-              styles.bellBadge,
-              { backgroundColor: Palette.white, borderColor: Palette.blue },
-            ]}>
-            <Text numberOfLines={1} style={[Typography.notificationCount, { color: Palette.blue }]}>
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </Text>
-          </View>
-        ) : null}
-      </Pressable>
+      {isGuest ? (
+        <Pressable
+          testID="header-pending-pill"
+          onPress={() => router.navigate('/(tabs)/profile')}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Tài khoản đang chờ duyệt"
+          style={({ pressed }) => [
+            styles.guestPendingPill,
+            { backgroundColor: colors.onPrimaryOverlay },
+            pressed && styles.pressed,
+          ]}>
+          <Text numberOfLines={1} style={[Typography.chip12, { color: colors.onPrimary }]}>
+            Khách · Chờ duyệt
+          </Text>
+        </Pressable>
+      ) : (
+        <Pressable
+          testID="header-notifications-btn"
+          onPress={() => router.push('/notifications')}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Thông báo"
+          style={({ pressed }) => [
+            styles.bellButton,
+            { backgroundColor: colors.onPrimaryOverlay },
+            pressed && styles.pressed,
+          ]}>
+          <Ionicons name="notifications-outline" size={24} color={colors.onPrimary} />
+          {unreadCount > 0 ? (
+            <View
+              testID="header-notifications-badge"
+              style={[
+                styles.bellBadge,
+                { backgroundColor: Palette.white, borderColor: Palette.blue },
+              ]}>
+              <Text numberOfLines={1} style={[Typography.notificationCount, { color: Palette.blue }]}>
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      )}
 
       <Pressable
         testID="header-avatar-btn"
@@ -622,6 +667,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  guestLoginPill: {
+    minHeight: 34,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  guestPendingPill: {
+    minHeight: 30,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   bellButton: {
     width: 40,

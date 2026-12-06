@@ -32,8 +32,7 @@ interface ClubAlertState {
 
 export default function ClubTabScreen() {
   const colors = useTheme();
-  const { user, refreshUser } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
+  const { user, isAuthenticated, isClubMember, isAdmin, isGuest, refreshUser } = useAuth();
 
   const [members, setMembers] = useState<UserMember[] | undefined>(undefined);
   const [requests, setRequests] = useState<MembershipRequest[] | undefined>(undefined);
@@ -123,7 +122,9 @@ export default function ClubTabScreen() {
         const [membersRes, countRes, unreadRes] = await Promise.all([
           userService.getMembers(),
           isAdmin ? userService.getMembershipRequestsCount().catch(() => null) : Promise.resolve(null),
-          notificationService.getUnreadCount().catch(() => ({ unreadCount: 0 })),
+          isClubMember
+            ? notificationService.getUnreadCount().catch(() => ({ unreadCount: 0 }))
+            : Promise.resolve({ unreadCount: 0 }),
         ]);
         if (!isMountedRef.current || loadVersionRef.current !== version) return undefined;
         hasLoadedRef.current = true;
@@ -157,7 +158,7 @@ export default function ClubTabScreen() {
         }
       }
     },
-    [isAdmin],
+    [isAdmin, isClubMember],
   );
 
   useFocusEffect(
@@ -375,6 +376,8 @@ export default function ClubTabScreen() {
             unreadCount={unreadCount}
             displayName={user?.displayName}
             avatar={user?.avatar}
+            isGuest={isGuest}
+            isAuthenticated={isAuthenticated}
           />
         }
       />

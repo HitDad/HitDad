@@ -5,7 +5,7 @@ import type { ApiSkillTier } from './common';
  * matching `/api/auth/*` in CSE HitDad API v1.2.4.
  */
 
-export type UserRole = 'ADMIN' | 'MEMBER';
+export type UserRole = 'ADMIN' | 'MEMBER' | 'GUEST';
 
 export type MembershipStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -51,6 +51,8 @@ export interface RegisterBody {
 export interface RegisterResponse {
   message: string;
   user: AuthUser;
+  accessToken?: string;
+  refreshToken?: string;
 }
 
 export interface RefreshTokenBody {

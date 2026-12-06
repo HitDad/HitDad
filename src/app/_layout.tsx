@@ -16,11 +16,15 @@ import { useTheme } from '@/hooks/use-theme';
 
 SplashScreen.preventAutoHideAsync();
 
+export const unstable_settings = {
+  initialRouteName: '(tabs)',
+};
+
 function RootNavigator() {
   const colorScheme = useColorScheme();
   const colors = useTheme();
   const reduceMotion = useReducedMotion();
-  const { isAuthenticated, isHydrating } = useAuth();
+  const { isAuthenticated, isClubMember, isAdmin, isHydrating } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_500Medium,
@@ -44,16 +48,19 @@ function RootNavigator() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AnimatedSplashOverlay />
-      <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default' }}>
+      <Stack
+        screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default' }}>
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="matches/[id]" />
         <Stack.Protected guard={!isAuthenticated} redirectTo="/">
           <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
         </Stack.Protected>
-        <Stack.Protected guard={isAuthenticated} redirectTo="/(auth)/login">
-          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Protected guard={isClubMember} redirectTo="/">
           <Stack.Screen name="notifications" />
-          <Stack.Screen name="matches/create" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="matches/payment" />
-          <Stack.Screen name="matches/[id]" />
+        </Stack.Protected>
+        <Stack.Protected guard={isAdmin} redirectTo="/">
+          <Stack.Screen name="matches/create" options={{ presentation: 'fullScreenModal' }} />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>

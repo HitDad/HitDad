@@ -111,7 +111,7 @@ export default function RegisterScreen() {
         backLabel: 'Trở về Đăng nhập',
         onBack: () => router.back(),
         title: 'ĐĂNG KÝ',
-        subtitle: 'Tạo tài khoản thành viên mới',
+        subtitle: 'Tạo tài khoản Khách và gửi yêu cầu gia nhập CLB',
       }}
       footer={
         <>
@@ -218,7 +218,8 @@ export default function RegisterScreen() {
         />
 
         <Text style={[Typography.headerSub11, { color: colors.textSecondary }]}>
-          Bằng cách đăng ký, bạn đồng ý tuân thủ quy chế sinh hoạt và nội quy quỹ đội bóng HitDad FC.
+          Sau khi đăng ký, tài khoản sẽ ở vai trò Khách (chỉ xem) cho đến khi Admin duyệt trở thành
+          thành viên chính thức của HitDad FC.
         </Text>
       </View>
     </AuthScreenShell>

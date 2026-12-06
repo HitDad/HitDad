@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AuthHeader } from '@/components/auth';
+import { AuthAlert, AuthButton, AuthHeader } from '@/components/auth';
 import { ClubHeaderActions } from '@/components/club/club-directory';
 import {
   ProfileActions,
@@ -21,6 +21,7 @@ import { feedbackService } from '@/services/feedback';
 import { notificationService } from '@/services/notifications';
 import { userService } from '@/services/users';
 import type { ChangePasswordBody, CreateFeedbackBody, UpdateProfileBody } from '@/types';
+import { getUserInitials } from '@/utils/format';
 import { validateAndBuildImageDataUri } from '@/utils/image-upload';
 
 interface ProfileAlertState {
@@ -34,7 +35,8 @@ interface ProfileAlertState {
 
 export default function ProfileTabScreen() {
   const colors = useTheme();
-  const { user, signOut, refreshUser } = useAuth();
+  const { user, isAuthenticated, isClubMember, isGuest, isPendingApproval, signOut, refreshUser } =
+    useAuth();
   const userId = user?.id ?? '';
 
   const [qrState, setQrState] = useState<{ userId: string; image: string | null } | null>(null);
@@ -124,14 +126,74 @@ export default function ProfileTabScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!userId) return;
+      if (!userId || !isClubMember) return;
       void Promise.all([loadQrCode(userId), loadUnreadCount(userId)]);
-    }, [userId, loadQrCode, loadUnreadCount]),
+    }, [userId, isClubMember, loadQrCode, loadUnreadCount]),
   );
+
+  const handleCheckApprovalStatus = async (options?: { silentPending?: boolean }) => {
+    const targetUserId = userId;
+    if (!targetUserId || busyRef.current) return;
+
+    busyRef.current = true;
+    setBusy(true);
+    setAlertForUser(targetUserId, null);
+
+    try {
+      const nextUser = await refreshUser();
+      if (!isMountedRef.current) return;
+      if (nextUser && nextUser.role !== 'GUEST' && nextUser.membershipStatus === 'APPROVED') {
+        setAlertForUser(nextUser.id, {
+          variant: 'success',
+          title: 'Đã được duyệt vào CLB',
+          message: 'Tài khoản của bạn đã trở thành thành viên chính thức và có thể bình chọn, điểm danh.',
+        });
+      } else if (!options?.silentPending) {
+        setAlertForUser(targetUserId, {
+          variant: 'info',
+          title: 'Vẫn đang chờ duyệt',
+          message: 'Tài khoản của bạn hiện vẫn ở vai trò Khách. Ban cán sự sẽ sớm xem xét đơn gia nhập.',
+        });
+      }
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      if (error instanceof ApiClientError && error.code === 'MEMBERSHIP_REJECTED') {
+        setAlertModalState({
+          userId: '',
+          variant: 'error',
+          title: 'Đơn gia nhập bị từ chối',
+          message: error.message,
+        });
+      } else {
+        setAlertForUser(targetUserId, {
+          variant: 'error',
+          title: 'Không thể kiểm tra trạng thái',
+          message:
+            error instanceof ApiClientError
+              ? error.message
+              : 'Không thể kết nối máy chủ để kiểm tra trạng thái duyệt.',
+        });
+      }
+    } finally {
+      if (isMountedRef.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    }
+  };
 
   const handleRefresh = async () => {
     const targetUserId = userId;
     if (!targetUserId || refreshing) return;
+    if (isPendingApproval) {
+      setRefreshing(true);
+      try {
+        await handleCheckApprovalStatus({ silentPending: true });
+      } finally {
+        if (isMountedRef.current) setRefreshing(false);
+      }
+      return;
+    }
     setRefreshing(true);
     setAlertForUser(targetUserId, null);
     try {
@@ -509,12 +571,20 @@ export default function ProfileTabScreen() {
       <AuthHeader
         variant="brand"
         title="Tài khoản"
-        subtitle="Hồ sơ và cài đặt của bạn"
+        subtitle={
+          !user
+            ? 'Chế độ Khách · Chưa đăng nhập'
+            : isPendingApproval
+              ? 'Vai trò Khách · Đang chờ Admin duyệt'
+              : 'Hồ sơ và cài đặt của bạn'
+        }
         rightActions={
           <ClubHeaderActions
             unreadCount={unreadCount}
             displayName={user?.displayName}
             avatar={user?.avatar}
+            isGuest={isGuest}
+            isAuthenticated={isAuthenticated}
           />
         }
       />
@@ -522,51 +592,171 @@ export default function ProfileTabScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void handleRefresh()}
-            tintColor={colors.primary}
-          />
+          user ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void handleRefresh()}
+              tintColor={colors.primary}
+            />
+          ) : undefined
         }
         contentContainerStyle={styles.content}>
-        {user ? (
-          <ProfileActions
-            key={user.id}
-            user={user}
-            qrImage={qrImage}
-            busy={busy}
-            submittedFeedback={submittedFeedback}
-            onSaveProfile={handleSaveProfile}
-            onChangePassword={handleChangePassword}
-            onFeedback={handleFeedback}
-            avatar={{
-              onChoose: () => pickAndUploadImage('avatar'),
-              onRemove: () => removeImage('avatar'),
-            }}
-            qr={{
-              onChoose: () => pickAndUploadImage('qr'),
-              onRemove: () => removeImage('qr'),
-            }}
-          />
-        ) : null}
+        {!user ? (
+          <View
+            testID="profile-guest-card"
+            style={[
+              styles.guestCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}>
+            <View style={styles.guestHeaderRow}>
+              <View style={[styles.guestAvatar, { backgroundColor: colors.primarySurface }]}>
+                <Ionicons name="person-outline" size={24} color={colors.primary} />
+              </View>
+              <View style={styles.guestIdentity}>
+                <Text style={[Typography.section15, { color: colors.text }]}>Người dùng Khách</Text>
+                <View style={[styles.guestRolePill, { backgroundColor: colors.primarySurface }]}>
+                  <Text style={[Typography.chip12, { color: colors.primary }]}>
+                    Khách · Chưa đăng nhập
+                  </Text>
+                </View>
+              </View>
+            </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Đăng xuất"
-          accessibilityState={{ disabled: busy }}
-          disabled={busy}
-          onPress={() => {
-            void signOut();
-          }}
-          style={({ pressed }) => [
-            styles.logoutBtn,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-            busy && styles.disabled,
-            pressed && !busy && styles.pressed,
-          ]}>
-          <Ionicons name="log-out-outline" size={18} color={colors.danger} />
-          <Text style={[Typography.title14, { color: colors.danger }]}>Đăng xuất</Text>
-        </Pressable>
+            <Text style={[Typography.body14, { color: colors.textSecondary }]}>
+              Bạn đang xem lịch đá, đội hình và danh sách thành viên ở chế độ chỉ xem. Đăng nhập
+              hoặc đăng ký để gia nhập CLB, bình chọn trận đấu và theo dõi thanh toán.
+            </Text>
+
+            <View style={styles.guestActions}>
+              <AuthButton label="ĐĂNG NHẬP" onPress={() => router.push('/(auth)/login')} />
+              <AuthButton
+                label="ĐĂNG KÝ THÀNH VIÊN"
+                variant="secondary"
+                onPress={() => router.push('/(auth)/register')}
+              />
+            </View>
+          </View>
+        ) : isPendingApproval ? (
+          <>
+            <AuthAlert
+              variant="warning"
+              title="Tài khoản đang chờ Admin duyệt"
+              message="Hiện tại bạn đang ở vai trò Khách (chỉ xem). Sau khi Ban cán sự phê duyệt đơn gia nhập, bạn sẽ trở thành thành viên CLB và có thể bình chọn tham gia trận đấu."
+            />
+
+            <View
+              testID="profile-pending-card"
+              style={[
+                styles.guestCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}>
+              <View style={styles.guestHeaderRow}>
+                <View style={[styles.guestAvatar, { backgroundColor: colors.primarySurface }]}>
+                  <Text style={[Typography.title14, { color: colors.primary }]}>
+                    {getUserInitials(user.displayName)}
+                  </Text>
+                </View>
+                <View style={styles.guestIdentity}>
+                  <Text numberOfLines={1} style={[Typography.section15, { color: colors.text }]}>
+                    {user.displayName}
+                  </Text>
+                  <Text numberOfLines={1} style={[Typography.small12, { color: colors.textSecondary }]}>
+                    @{user.username}
+                  </Text>
+                </View>
+                <View style={[styles.guestRolePill, { backgroundColor: colors.warningBackground }]}>
+                  <Text style={[Typography.chip12, { color: colors.warning }]}>
+                    Khách · Chờ duyệt
+                  </Text>
+                </View>
+              </View>
+
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+              <View style={styles.infoList}>
+                <View style={styles.infoRow}>
+                  <Text style={[Typography.small12, { color: colors.textSecondary }]}>Email</Text>
+                  <Text style={[Typography.metaStrong13, { color: colors.text }]}>
+                    {user.email ?? '—'}
+                  </Text>
+                </View>
+                {user.phone ? (
+                  <View style={styles.infoRow}>
+                    <Text style={[Typography.small12, { color: colors.textSecondary }]}>
+                      Số điện thoại
+                    </Text>
+                    <Text style={[Typography.metaStrong13, { color: colors.text }]}>
+                      {user.phone}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <AuthButton
+                label="KIỂM TRA TRẠNG THÁI DUYỆT"
+                onPress={() => void handleCheckApprovalStatus()}
+                loading={busy}
+              />
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Đăng xuất"
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
+              onPress={() => {
+                void signOut();
+              }}
+              style={({ pressed }) => [
+                styles.logoutBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                busy && styles.disabled,
+                pressed && !busy && styles.pressed,
+              ]}>
+              <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+              <Text style={[Typography.title14, { color: colors.danger }]}>Đăng xuất</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <ProfileActions
+              key={user.id}
+              user={user}
+              qrImage={qrImage}
+              busy={busy}
+              submittedFeedback={submittedFeedback}
+              onSaveProfile={handleSaveProfile}
+              onChangePassword={handleChangePassword}
+              onFeedback={handleFeedback}
+              avatar={{
+                onChoose: () => pickAndUploadImage('avatar'),
+                onRemove: () => removeImage('avatar'),
+              }}
+              qr={{
+                onChoose: () => pickAndUploadImage('qr'),
+                onRemove: () => removeImage('qr'),
+              }}
+            />
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Đăng xuất"
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
+              onPress={() => {
+                void signOut();
+              }}
+              style={({ pressed }) => [
+                styles.logoutBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                busy && styles.disabled,
+                pressed && !busy && styles.pressed,
+              ]}>
+              <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+              <Text style={[Typography.title14, { color: colors.danger }]}>Đăng xuất</Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
 
       <AlertPopupModal
@@ -607,6 +797,52 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
+  },
+  guestCard: {
+    borderRadius: Radius.xl,
+    borderWidth: BorderWidth.default,
+    padding: Spacing.lg,
+    gap: Spacing.md,
+  },
+  guestHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  guestAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  guestIdentity: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+    alignItems: 'flex-start',
+  },
+  guestRolePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.pill,
+  },
+  guestActions: {
+    gap: Spacing.sm,
+  },
+  divider: {
+    height: 1,
+    width: '100%',
+  },
+  infoList: {
+    gap: Spacing.sm,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: Spacing.md,
   },
   disabled: {
     opacity: 0.55,

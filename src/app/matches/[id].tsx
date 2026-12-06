@@ -112,7 +112,7 @@ function getTeamCountFromPayload(teamsPayload: unknown): number {
 export default function MatchDetailScreen() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const { user, isClubMember, isAdmin, isGuest, isPendingApproval } = useAuth();
   const params = useLocalSearchParams<{ id?: string }>();
   const sessionId = typeof params.id === 'string' ? params.id : '';
 
@@ -196,8 +196,7 @@ export default function MatchDetailScreen() {
     ) => Promise<void>) | null
   >(null);
 
-  const isAdmin = user?.role === 'ADMIN';
-  const currentUserId = user?.id;
+  const currentUserId = isClubMember ? user?.id : undefined;
 
   useEffect(() => {
     activeSessionIdRef.current = sessionId;
@@ -382,7 +381,9 @@ export default function MatchDetailScreen() {
         const [detailRes, votesRes, paymentsRes] = await Promise.all([
           sessionService.getDetail(targetSessionId),
           voteService.getBySession(targetSessionId),
-          paymentService.getBySession(targetSessionId).catch(() => null),
+          isClubMember
+            ? paymentService.getBySession(targetSessionId).catch(() => null)
+            : Promise.resolve(null),
         ]);
         if (
           !isMountedRef.current ||
@@ -410,7 +411,7 @@ export default function MatchDetailScreen() {
 
         setLoadErrorMessage(null);
 
-        if (detailRes.session.status !== 'CANCELLED') {
+        if (isClubMember && detailRes.session.status !== 'CANCELLED') {
           void loadAttendance(targetSessionId, false);
         } else {
           setAttendanceData(null);
@@ -462,7 +463,7 @@ export default function MatchDetailScreen() {
         }
       }
     },
-    [sessionId, user?.id, isAdmin, loadAttendance, loadTeamSuggestions],
+    [sessionId, user?.id, isClubMember, isAdmin, loadAttendance, loadTeamSuggestions],
   );
 
   useEffect(() => {
@@ -592,20 +593,22 @@ export default function MatchDetailScreen() {
   const isPastMatch = Boolean(session && isDoneSession(session, referenceNow));
   const hasAttended = Boolean(effectiveAttendanceVote?.isCheckedIn);
 
-  const canVote =
+  const isVotingOpen =
     Boolean(session) &&
     !isPastMatch &&
     !session?.isVoteLocked &&
     (session?.status === 'VOTING' || session?.status === 'CONFIRMED');
+  const canVote = isVotingOpen && isClubMember;
 
   const toggleSlot = (slotId: string) => {
+    if (!canVote) return;
     setSelectedSlotIds((prev) =>
       prev.includes(slotId) ? prev.filter((id) => id !== slotId) : [...prev, slotId],
     );
   };
 
   const handleJoinOrUpdate = async () => {
-    if (!session || !canVote) return;
+    if (!session || !canVote || !isClubMember) return;
 
     const slotsCount = session.timeSlots?.length ?? 0;
     let slotIds: string[] | undefined =
@@ -664,7 +667,7 @@ export default function MatchDetailScreen() {
   };
 
   const handleConfirmDecline = async (reason: string) => {
-    if (!session) return;
+    if (!session || !isClubMember) return;
     setLeaveModalError(null);
     setSubmittingVote(true);
 
@@ -696,6 +699,7 @@ export default function MatchDetailScreen() {
   };
 
   const openAddSlotModal = () => {
+    if (!canVote) return;
     setNewSlotStart('20:00');
     setNewSlotEnd('21:30');
     setAddSlotError(null);
@@ -703,7 +707,7 @@ export default function MatchDetailScreen() {
   };
 
   const handleAddTimeSlot = async () => {
-    if (!session || addingSlot) return;
+    if (!session || !canVote || addingSlot) return;
     const start = newSlotStart.trim();
     const end = newSlotEnd.trim();
     if (!HHMM_REGEX.test(start) || !HHMM_REGEX.test(end)) {
@@ -1336,7 +1340,7 @@ export default function MatchDetailScreen() {
     if (isCompletedView) return 'Đã đá';
     if (hasAdminDraft && !hasPublishedTeams) return 'Chưa công bố';
     if (hasPublishedTeams) return 'Đã chia đội';
-    if (!canVote || session.status === 'BOOKED' || session.isVoteLocked) return 'Chờ chia đội';
+    if (!isVotingOpen || session.status === 'BOOKED' || session.isVoteLocked) return 'Chờ chia đội';
     return getSessionStatusMeta(effectiveStatus, false).label;
   })();
 
@@ -1378,9 +1382,10 @@ export default function MatchDetailScreen() {
   const declinedVotes = votes.filter((v) => v.status === 'DECLINE');
   const lateCancelCount = attendanceData?.warnings.lateCancellations.length ?? 0;
 
-  type PinnedFooterMode = 'none' | 'vote' | 'admin-draft' | 'payment' | 'check-in';
+  type PinnedFooterMode = 'none' | 'guest' | 'vote' | 'admin-draft' | 'payment' | 'check-in';
   const footerMode: PinnedFooterMode = (() => {
     if (session.status === 'CANCELLED') return 'none';
+    if (isGuest) return 'guest';
     if (canVote) return 'vote';
     if (hasAdminDraft) return 'admin-draft';
     if (isCompletedView && hasSettlementSection && paymentsData) return 'payment';
@@ -1390,13 +1395,14 @@ export default function MatchDetailScreen() {
 
   const hasPinnedFooter = footerMode !== 'none';
   const showFloatingOfflineBanner =
-    session.status !== 'CANCELLED' && Boolean(attendanceLoadError);
+    isClubMember && session.status !== 'CANCELLED' && Boolean(attendanceLoadError);
   const pinnedBarHeight = Math.max(93, 71 + insets.bottom);
   const scrollBottomPadding =
     (hasPinnedFooter ? pinnedBarHeight + 24 : Math.max(insets.bottom, Spacing.screen) + 20) +
     (showFloatingOfflineBanner ? 128 : 0);
 
   const openPaymentScreen = () => {
+    if (!isClubMember) return;
     router.push({
       pathname: '/matches/payment',
       params: { sessionId: session.id },
@@ -1404,7 +1410,8 @@ export default function MatchDetailScreen() {
   };
 
   const showSettlementBeforeTeams = isCompletedView && !hasAdminDraft;
-  const settlementSection = hasSettlementSection && paymentsData ? (
+  const settlementSection =
+    isClubMember && hasSettlementSection && paymentsData ? (
     <View style={styles.sectionBlock}>
       <View style={styles.sectionHeader}>
         <Text style={[Typography.section15, { color: colors.text }]}>
@@ -1521,7 +1528,7 @@ export default function MatchDetailScreen() {
         </View>
 
         <View style={styles.body}>
-          {session.unpaidPreviousPayment ? (
+          {isClubMember && session.unpaidPreviousPayment ? (
             <View style={styles.debtWrap}>
               <AuthAlert
                 variant="warning"
@@ -1613,10 +1620,12 @@ export default function MatchDetailScreen() {
           ) : null}
 
           {/* 02c Time Slot Selection */}
-          {canVote ? (
+          {isVotingOpen ? (
             <View style={styles.sectionBlock}>
               <View style={styles.sectionHeader}>
-                <Text style={[Typography.section15, { color: colors.text }]}>Chọn khung giờ</Text>
+                <Text style={[Typography.section15, { color: colors.text }]}>
+                  {canVote ? 'Chọn khung giờ' : 'Khung giờ đang bình chọn'}
+                </Text>
                 {deadlineText ? (
                   <Text style={[Typography.small12, { color: colors.textSecondary }]}>
                     {deadlineText}
@@ -1633,16 +1642,20 @@ export default function MatchDetailScreen() {
                       votesCount={slotVoteCounts[slot.id] ?? 0}
                       maxVotes={maxSlotVotes}
                       isFinalSlot={session.selectedTimeSlotId === slot.id}
-                      selected={selectedSlotIds.includes(slot.id)}
+                      selected={canVote && selectedSlotIds.includes(slot.id)}
                       disabled={!canVote}
-                      onPress={() => toggleSlot(slot.id)}
+                      onPress={() => {
+                        if (canVote) toggleSlot(slot.id);
+                      }}
                     />
                   ))}
-                  <AddTimeSlotCard
-                    expanded={false}
-                    disabled={addingSlot}
-                    onPress={openAddSlotModal}
-                  />
+                  {canVote ? (
+                    <AddTimeSlotCard
+                      expanded={false}
+                      disabled={addingSlot}
+                      onPress={openAddSlotModal}
+                    />
+                  ) : null}
                 </View>
               ) : (
                 <View style={styles.slotList}>
@@ -1655,18 +1668,20 @@ export default function MatchDetailScreen() {
                       Trận đấu sử dụng khung giờ cố định {effectiveTimeRange}.
                     </Text>
                   </View>
-                  <AddTimeSlotCard
-                    expanded={false}
-                    disabled={addingSlot}
-                    onPress={openAddSlotModal}
-                  />
+                  {canVote ? (
+                    <AddTimeSlotCard
+                      expanded={false}
+                      disabled={addingSlot}
+                      onPress={openAddSlotModal}
+                    />
+                  ) : null}
                 </View>
               )}
             </View>
           ) : null}
 
           {/* Past match participation banner when settlement is not active */}
-          {isPastMatch && session.status !== 'CANCELLED' && !hasSettlementSection ? (
+          {isClubMember && isPastMatch && session.status !== 'CANCELLED' && !hasSettlementSection ? (
             <AuthAlert
               variant={hasAttended ? 'success' : 'info'}
               title={hasAttended ? 'Bạn đã tham gia' : 'Bạn không tham gia'}
@@ -1676,15 +1691,15 @@ export default function MatchDetailScreen() {
           {showSettlementBeforeTeams ? settlementSection : null}
 
           {/* 02e / 02f / 02f-1..3 / 02g / 02h Teams Section */}
-          {(!canVote || hasPublishedTeams || hasAdminDraft || isAdmin) &&
+          {(!isVotingOpen || hasPublishedTeams || hasAdminDraft || isAdmin) &&
           session.status !== 'CANCELLED' ? (
             <MatchTeamsSection
               published={session.teams}
               draft={currentTeamDraft}
               admin={isAdmin}
-              currentUserId={user?.id}
+              currentUserId={currentUserId}
               isCompleted={isCompletedView}
-              showWaitingCard={!canVote}
+              showWaitingCard={!isVotingOpen}
               declinedCount={declinedVotes.length}
               lateCancelCount={lateCancelCount}
               onPressLeaveSummary={() => setParticipantsModalVisible(true)}
@@ -1858,6 +1873,42 @@ export default function MatchDetailScreen() {
             },
           ]}>
           <View style={styles.pinnedFooterInner}>
+            {footerMode === 'guest' ? (
+              <View testID="match-guest-footer" style={styles.guestFooterRow}>
+                <Text
+                  numberOfLines={2}
+                  style={[Typography.meta13, styles.guestFooterText, { color: colors.textSecondary }]}>
+                  {isPendingApproval
+                    ? 'Chế độ Khách · Đang chờ Admin duyệt'
+                    : 'Chế độ Khách · Đăng nhập thành viên để bình chọn'}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    if (isPendingApproval) {
+                      router.navigate('/(tabs)/profile');
+                    } else {
+                      router.push('/(auth)/login');
+                    }
+                  }}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.guestFooterBtn,
+                    isPendingApproval
+                      ? { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: BorderWidth.default }
+                      : { backgroundColor: colors.primaryFill },
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text
+                    style={[
+                      Typography.metaStrong13,
+                      { color: isPendingApproval ? colors.text : colors.onPrimary },
+                    ]}>
+                    {isPendingApproval ? 'Trạng thái' : 'Đăng nhập'}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+
             {footerMode === 'vote' ? (
               <>
                 <Text
@@ -2692,6 +2743,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     minHeight: 46,
+  },
+  guestFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+    minHeight: 46,
+  },
+  guestFooterText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  guestFooterBtn: {
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: Radius.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   modalOverlay: {
     flex: 1,

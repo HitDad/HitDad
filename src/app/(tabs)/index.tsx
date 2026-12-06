@@ -85,7 +85,8 @@ export default function ScheduleScreen() {
   const colors = useTheme();
   const colorScheme = useColorScheme();
   const { width: windowWidth } = useWindowDimensions();
-  const { user, refreshUser } = useAuth();
+  const { user, isAuthenticated, isClubMember, isAdmin, isGuest, isPendingApproval, refreshUser } =
+    useAuth();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollOffset = useSharedValue(0);
   useScrollOffset(scrollRef, scrollOffset);
@@ -218,8 +219,10 @@ export default function ScheduleScreen() {
     try {
       const [sessionsRes, unreadRes] = await Promise.all([
         sessionService.list(),
-        notificationService.getUnreadCount().catch(() => ({ unreadCount: 0 })),
-        refreshUser().catch(() => undefined),
+        isClubMember
+          ? notificationService.getUnreadCount().catch(() => ({ unreadCount: 0 }))
+          : Promise.resolve({ unreadCount: 0 }),
+        isAuthenticated ? refreshUser().catch(() => undefined) : Promise.resolve(null),
       ]);
       if (!isMountedRef.current || fetchVersionRef.current !== version) return;
       hasLoadedRef.current = true;
@@ -248,7 +251,7 @@ export default function ScheduleScreen() {
         setAlertBusy(false);
       }
     }
-  }, [refreshUser, resetScrollGestureState]);
+  }, [isAuthenticated, isClubMember, refreshUser, resetScrollGestureState]);
 
   useFocusEffect(
     useCallback(() => {
@@ -300,7 +303,7 @@ export default function ScheduleScreen() {
   }, [filteredPastSessions]);
 
   const handleQuickJoin = async (session: SessionDetail) => {
-    if (quickJoinInFlightRef.current || cancelJoinInFlightRef.current) return;
+    if (!isClubMember || quickJoinInFlightRef.current || cancelJoinInFlightRef.current) return;
 
     quickJoinInFlightRef.current = true;
     setQuickJoiningId(session.id);
@@ -347,7 +350,7 @@ export default function ScheduleScreen() {
   };
 
   const handleCancelJoin = async (session: SessionDetail, explicitVoteId?: string) => {
-    if (cancelJoinInFlightRef.current || quickJoinInFlightRef.current) return;
+    if (!isClubMember || cancelJoinInFlightRef.current || quickJoinInFlightRef.current) return;
 
     cancelJoinInFlightRef.current = true;
     setCancellingJoinId(session.id);
@@ -420,7 +423,6 @@ export default function ScheduleScreen() {
   const otherUpcoming = upcomingSessions.slice(1);
   const recentPastSessions = pastSessions.slice(0, homeDoneLimit);
   const isUpcomingTab = activeTab === 'upcoming';
-  const isAdmin = user?.role === 'ADMIN';
   const upcomingLoadError = loadFailed && sessions.length === 0;
   const canSnapUpcomingCard = isUpcomingTab && !loading && !upcomingLoadError;
 
@@ -629,6 +631,8 @@ export default function ScheduleScreen() {
             unreadCount={unreadCount}
             displayName={user?.displayName}
             avatar={user?.avatar}
+            isGuest={isGuest}
+            isAuthenticated={isAuthenticated}
           />
         }
       />
@@ -781,6 +785,46 @@ export default function ScheduleScreen() {
         ) : null}
 
         <View style={styles.body}>
+          {isGuest ? (
+            <View
+              testID="home-guest-banner"
+              style={[
+                styles.guestBanner,
+                { backgroundColor: colors.primarySurface, borderColor: colors.border },
+              ]}>
+              <Ionicons
+                name={isPendingApproval ? 'time-outline' : 'eye-outline'}
+                size={18}
+                color={colors.primary}
+              />
+              <Text
+                numberOfLines={2}
+                style={[Typography.small12, styles.guestBannerText, { color: colors.text }]}>
+                {isPendingApproval
+                  ? 'Chế độ Khách · Tài khoản đang chờ Admin duyệt'
+                  : 'Bạn đang xem ở chế độ Khách (chỉ xem)'}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  if (isPendingApproval) {
+                    router.navigate('/(tabs)/profile');
+                  } else {
+                    router.push('/(auth)/login');
+                  }
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.guestBannerBtn,
+                  { backgroundColor: colors.primaryFill },
+                  pressed && styles.pressed,
+                ]}>
+                <Text numberOfLines={1} style={[Typography.chip12, { color: colors.onPrimary }]}>
+                  {isPendingApproval ? 'Kiểm tra' : 'Đăng nhập'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
           {isUpcomingTab ? (
             <>
               <View style={styles.upcomingSlot}>
@@ -826,7 +870,7 @@ export default function ScheduleScreen() {
                     {featuredSession ? (
                       <FeaturedMatchCard
                         session={featuredSession}
-                        currentUserId={user?.id}
+                        currentUserId={isClubMember ? user?.id : undefined}
                         quickJoining={quickJoiningId === featuredSession.id}
                         cancellingJoin={cancellingJoinId === featuredSession.id}
                         onPress={() =>
@@ -835,12 +879,20 @@ export default function ScheduleScreen() {
                             params: { id: featuredSession.id },
                           })
                         }
-                        onQuickJoin={() => {
-                          void handleQuickJoin(featuredSession);
-                        }}
-                        onCancelJoin={() => {
-                          void handleCancelJoin(featuredSession);
-                        }}
+                        onQuickJoin={
+                          isClubMember
+                            ? () => {
+                                void handleQuickJoin(featuredSession);
+                              }
+                            : undefined
+                        }
+                        onCancelJoin={
+                          isClubMember
+                            ? () => {
+                                void handleCancelJoin(featuredSession);
+                              }
+                            : undefined
+                        }
                       />
                     ) : (
                       <EmptyFeaturedMatchCard isAdmin={isAdmin} />
@@ -868,7 +920,7 @@ export default function ScheduleScreen() {
                             key={item.id}
                             session={item}
                             variant="upcoming"
-                            currentUserId={user?.id}
+                            currentUserId={isClubMember ? user?.id : undefined}
                             onPress={() =>
                               router.push({ pathname: '/matches/[id]', params: { id: item.id } })
                             }
@@ -902,7 +954,7 @@ export default function ScheduleScreen() {
                         <MatchRowCard
                           session={item}
                           variant="done"
-                          currentUserId={user?.id}
+                          currentUserId={isClubMember ? user?.id : undefined}
                           onPress={() => handlePressMatch(item.id)}
                         />
                       </View>
@@ -1037,7 +1089,7 @@ export default function ScheduleScreen() {
                           <MatchRowCard
                             session={item}
                             variant="done"
-                            currentUserId={user?.id}
+                            currentUserId={isClubMember ? user?.id : undefined}
                             onPress={() => handlePressMatch(item.id)}
                           />
                         </View>
@@ -1189,6 +1241,25 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth + Spacing.lg * 2,
     alignSelf: 'center',
     gap: Spacing.lg,
+  },
+  guestBanner: {
+    borderRadius: Radius.card,
+    borderWidth: BorderWidth.default,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  guestBannerText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  guestBannerBtn: {
+    borderRadius: Radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    flexShrink: 0,
   },
   upcomingSlot: {
     gap: Spacing.lg,

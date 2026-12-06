@@ -9,7 +9,9 @@ import {
 } from 'react';
 
 import {
+  ApiClientError,
   clearAuthTokens,
+  getAuthTokens,
   setAuthTokens,
   setOnAuthFailure,
   setOnTokensRefreshed,
@@ -20,7 +22,7 @@ import {
   removeStoredTokens,
   saveStoredTokens,
 } from '@/services/auth';
-import type { AuthUser, LoginBody } from '@/types';
+import type { AuthTokens, AuthUser, LoginBody, UserRole } from '@/types';
 
 /** In-memory registration draft kept out of navigation route params. */
 export interface PendingRegistration {
@@ -40,13 +42,19 @@ export interface PendingPasswordReset {
 
 interface AuthContextValue {
   user: AuthUser | null;
+  effectiveRole: UserRole;
   isAuthenticated: boolean;
+  isClubMember: boolean;
+  isAdmin: boolean;
+  isPendingApproval: boolean;
+  isGuest: boolean;
   isHydrating: boolean;
   pendingRegistration: PendingRegistration | null;
   pendingPasswordReset: PendingPasswordReset | null;
   signIn: (body: LoginBody) => Promise<AuthUser>;
+  completeSession: (nextUser: AuthUser, tokens: AuthTokens) => Promise<void>;
   signOut: () => Promise<void>;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<AuthUser | null>;
   setPendingRegistration: (draft: PendingRegistration | null) => void;
   setPendingPasswordReset: (draft: PendingPasswordReset | null) => void;
 }
@@ -106,17 +114,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(async (body: LoginBody): Promise<AuthUser> => {
-    const response = await authService.login(body);
-    const tokens = {
-      accessToken: response.accessToken,
-      refreshToken: response.refreshToken,
-    };
+  const completeSession = useCallback(async (nextUser: AuthUser, tokens: AuthTokens) => {
     setAuthTokens(tokens);
     await saveStoredTokens(tokens);
-    setUser(response.user);
-    return response.user;
+    setUser(nextUser);
   }, []);
+
+  const signIn = useCallback(
+    async (body: LoginBody): Promise<AuthUser> => {
+      const response = await authService.login(body);
+      await completeSession(response.user, {
+        accessToken: response.accessToken,
+        refreshToken: response.refreshToken,
+      });
+      return response.user;
+    },
+    [completeSession],
+  );
 
   const signOut = useCallback(async () => {
     clearAuthTokens();
@@ -126,19 +140,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPendingPasswordReset(null);
   }, []);
 
-  const refreshUser = useCallback(async () => {
-    const me = await authService.getMe();
-    setUser(me.user);
+  const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
+    if (!getAuthTokens()) {
+      return null;
+    }
+
+    try {
+      const me = await authService.getMe();
+      setUser(me.user);
+      return me.user;
+    } catch (error) {
+      if (error instanceof ApiClientError && error.code === 'MEMBERSHIP_REJECTED') {
+        clearAuthTokens();
+        await removeStoredTokens();
+        setUser(null);
+      }
+      throw error;
+    }
   }, []);
+
+  const isClubMember = Boolean(
+    user && user.role !== 'GUEST' && user.membershipStatus === 'APPROVED',
+  );
+  const isAdmin = Boolean(user && user.role === 'ADMIN' && user.membershipStatus === 'APPROVED');
+  const isPendingApproval = Boolean(
+    user && (user.role === 'GUEST' || user.membershipStatus === 'PENDING'),
+  );
+  const isGuest = !isClubMember;
+  const effectiveRole: UserRole = isClubMember && user ? user.role : 'GUEST';
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
+      effectiveRole,
       isAuthenticated: Boolean(user),
+      isClubMember,
+      isAdmin,
+      isPendingApproval,
+      isGuest,
       isHydrating,
       pendingRegistration,
       pendingPasswordReset,
       signIn,
+      completeSession,
       signOut,
       refreshUser,
       setPendingRegistration,
@@ -146,10 +190,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       user,
+      effectiveRole,
+      isClubMember,
+      isAdmin,
+      isPendingApproval,
+      isGuest,
       isHydrating,
       pendingRegistration,
       pendingPasswordReset,
       signIn,
+      completeSession,
       signOut,
       refreshUser,
     ],
