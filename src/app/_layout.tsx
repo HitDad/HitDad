@@ -4,6 +4,7 @@ import {
   BeVietnamPro_600SemiBold,
   BeVietnamPro_700Bold,
 } from '@expo-google-fonts/be-vietnam-pro';
+import * as Sentry from '@sentry/react-native';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,6 +14,25 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
+
+const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+const sentryEnvironment = process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT ?? (__DEV__ ? 'development' : 'production');
+
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    environment: sentryEnvironment,
+    tracesSampleRate: sentryEnvironment === 'production' ? 0.1 : 1,
+    enableAutoPerformanceTracing: false,
+    tracePropagationTargets: [],
+    enableLogs: true,
+    logsOrigin: 'js',
+    enableAutoConsoleLogs: false,
+    sendDefaultPii: false,
+    maxBreadcrumbs: 0,
+    beforeSend: (event) => ({ ...event, request: undefined, user: undefined }),
+  });
+}
 
 SplashScreen.preventAutoHideAsync();
 
@@ -67,13 +87,15 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <AuthProvider>
       <RootNavigator />
     </AuthProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);
 
 const styles = StyleSheet.create({
   webLoading: {

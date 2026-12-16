@@ -41,6 +41,14 @@
           "photosPermission": "HitDad cần quyền truy cập thư viện ảnh để chọn ảnh đại diện hoặc mã QR nhận tiền.",
           "microphonePermission": false
         }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "organization": "ton-van-gia-bao",
+          "project": "hitdad-mobile",
+          "url": "https://sentry.io/"
+        }
       ]
     ],
     "experiments": {
