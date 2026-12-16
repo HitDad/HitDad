@@ -30,13 +30,13 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Current Development Status Banner (Required by Section 3.7) -->
+  <!-- Current Development Status Banner (Updated for Assignment 3 Release & Evaluation) -->
   <div class="status-announcement" role="status">
     <div class="container">
       <span class="status-dot" aria-hidden="true"></span>
-      <span class="status-tag">Assignment 2 · Design &amp; Validation</span>
+      <span class="status-tag">Assignment 3 · Release &amp; Evaluation</span>
       <span>
-        Trạng thái hiện tại: <strong>Đã hoàn tất UI/UX Design System &amp; Interactive Figma Prototype</strong> — Chuẩn bị triển khai app mobile Expo / React Native ở Giai đoạn 3.
+        Trạng thái hiện tại: <strong>Ứng dụng Android (Expo SDK 58) đã hoàn thiện MVP</strong> — Hỗ trợ tải APK cài trực tiếp (Android 13+) và thu thập phản hồi người dùng thực.
       </span>
     </div>
   </div>
@@ -64,29 +64,27 @@
 
       <nav class="nav-links" id="nav-links" aria-label="Điều hướng chính">
         <a href="#problem">Vấn đề &amp; Đối tượng</a>
-        <a href="#uvp">Giải pháp &amp; MVP</a>
-        <a href="#screens">Giao diện Figma</a>
-        <a href="#design-system">Design System</a>
-        <a href="#status">Tiến độ dự án</a>
+        <a href="#uvp">Tính năng MVP</a>
+        <a href="#download">Tải APK &amp; Cài đặt</a>
+        <a href="#screens">Màn hình ứng dụng</a>
+        <a href="#feedback">Góp ý</a>
+        <a href="#status">Tiến độ</a>
       </nav>
 
       <div class="nav-actions">
         <a
           class="btn btn-outline btn-sm"
-          data-behance-link
-          href="https://www.behance.net/gallery/258941175/CSE-HitDad-Mobile-App-for-Football-Club-Coordination"
+          href="https://docs.google.com/forms/d/e/1FAIpQLSeCCaosVZFY_lizMRuQ1zkctJn6gMwVbj5V2-dtHNrrNPeiOA/viewform"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Behance Case Study
+          Gửi Feedback
         </a>
         <a
           class="btn btn-primary btn-sm"
-          href="https://www.figma.com/proto/fGXYmJMlxPStGfv1ouUuDe/Figma-HitDad?node-id=1-274&scaling=scale-down&content-scaling=fixed&starting-point-node-id=1%3A274"
-          target="_blank"
-          rel="noopener noreferrer"
+          href="#download"
         >
-          Thử Prototype
+          ⬇ Tải Android APK
         </a>
       </div>
 
@@ -131,43 +129,40 @@
           <div class="hero-ctas">
             <a
               class="btn btn-white"
-              href="https://www.figma.com/proto/fGXYmJMlxPStGfv1ouUuDe/Figma-HitDad?node-id=1-274&scaling=scale-down&content-scaling=fixed&starting-point-node-id=1%3A274"
+              href="https://github.com/HitDad/HitDad/releases/latest"
               target="_blank"
               rel="noopener noreferrer"
             >
-              ▶ Trải nghiệm Figma Prototype
-            </a>
-                <a
-              class="btn btn-outline-light"
-              data-behance-link
-              href="https://www.behance.net/gallery/258941175/CSE-HitDad-Mobile-App-for-Football-Club-Coordination"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Xem Behance Case Study
+              ⬇ Tải Android APK (v1.0.0)
             </a>
             <a
               class="btn btn-outline-light"
-              href="https://www.figma.com/design/fGXYmJMlxPStGfv1ouUuDe/Figma-HitDad?node-id=1-273"
+              href="#download"
+            >
+              Hướng dẫn cài đặt
+            </a>
+            <a
+              class="btn btn-outline-light"
+              href="https://docs.google.com/forms/d/e/1FAIpQLSeCCaosVZFY_lizMRuQ1zkctJn6gMwVbj5V2-dtHNrrNPeiOA/viewform"
               target="_blank"
               rel="noopener noreferrer"
             >
-              File Figma Design
+              Gửi Feedback trải nghiệm
             </a>
           </div>
 
           <div class="hero-metrics">
             <div class="metric-item">
-              <strong>30+</strong>
-              <span>Màn hình thiết kế đầy đủ trạng thái (Happy &amp; Error)</span>
+              <strong>API 33+</strong>
+              <span>File APK cài độc lập tương thích Android 13 trở lên</span>
             </div>
             <div class="metric-item">
-              <strong>5 Flows</strong>
-              <span>Prototype tương tác phủ kín MVP &amp; xử lý lỗi tại sân</span>
+              <strong>6 MVP</strong>
+              <span>Auth OTP &amp; Guest · Vote · Chia đội · Check-in · VietQR · CLB</span>
             </div>
             <div class="metric-item">
-              <strong>4 Bước</strong>
-              <span>Vote giờ → Check-in → Chia đội → VietQR</span>
+              <strong>Live API</strong>
+              <span>Kết nối REST Backend v1.2.4, PayOS &amp; Sentry Monitoring</span>
             </div>
           </div>
         </div>
@@ -318,14 +313,82 @@
       </div>
     </section>
 
-    <!-- Screens Showcase -->
-    <section class="section" id="screens">
+    <!-- Download APK & Installation Instructions (Required by Assignment 3 Section 4.1) -->
+    <section class="section" id="download">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow">High-Fidelity Screens &amp; Interaction States</span>
-          <h2 class="section-title">Trọn bộ giao diện &amp; trạng thái tương tác trên Figma</h2>
+          <span class="eyebrow">Download &amp; Installation Guide · Assignment 3</span>
+          <h2 class="section-title">Tải ứng dụng Android &amp; Hướng dẫn cài đặt độc lập</h2>
           <p class="section-subtitle">
-            Bấm từng nhóm bộ lọc hoặc bấm vào ảnh màn hình bất kỳ để phóng to kiểm tra chi tiết. Tất cả màn hình đều dùng dữ liệu thực tế của CLB CSE FC HCMUT.
+            Bản phát hành Android APK tương thích từ <strong>Android 13 (API Level 33)</strong> trở lên, kết nối trực tiếp tới máy chủ Backend công khai và hỗ trợ chế độ <strong>Xem ở chế độ khách (Guest Mode)</strong> để dùng thử ngay không cần tạo tài khoản.
+          </p>
+        </div>
+
+        <div class="download-grid">
+          <article class="card download-card" data-reveal="fade-up">
+            <div class="release-badges">
+              <span class="stage-pill green">Android APK · v1.0.0</span>
+              <span class="stage-pill blue">Android 13+ (API 33)</span>
+              <span class="stage-pill blue">Expo SDK 58</span>
+            </div>
+            <h3>Tải trực tiếp CSE HitDad cho Android</h3>
+            <p>
+              Gói ứng dụng <code>com.tvgb05.HitDad</code> được đóng gói duy nhất 1 tệp <code>.apk</code> qua EAS Build và phát hành công khai trên GitHub Releases. Không cần máy tính hay cấu hình môi trường cục bộ.
+            </p>
+            <div class="download-actions">
+              <a
+                class="btn btn-primary"
+                href="https://github.com/HitDad/HitDad/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                ⬇ Tải file Android APK mới nhất
+              </a>
+              <a
+                class="btn btn-outline"
+                href="https://github.com/HitDad/HitDad"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Xem mã nguồn trên GitHub
+              </a>
+            </div>
+            <div class="install-note">
+              <strong>Lưu ý khi mở app lần đầu:</strong> Máy chủ miễn phí trên Render có thể mất <strong>15–30 giây</strong> để khởi động lại (cold start) ở yêu cầu đầu tiên. Nếu gặp thông báo chờ, hãy đợi vài giây rồi nhấn thử lại.
+            </div>
+          </article>
+
+          <article class="card card-soft" data-reveal="fade-up">
+            <span class="stage-pill blue">4 bước cài đặt nhanh</span>
+            <h3>Hướng dẫn cài file APK trên Android 13+</h3>
+            <ol class="install-steps">
+              <li>
+                <strong>Tải tệp cài đặt:</strong> Nhấn nút <em>Tải file Android APK mới nhất</em> ở bên cạnh và tải tệp <code>.apk</code> từ mục Assets của bản phát hành về điện thoại.
+              </li>
+              <li>
+                <strong>Cho phép cài đặt ứng dụng ngoài Google Play:</strong> Mở tệp <code>.apk</code> vừa tải. Nếu hệ thống hỏi <em>"Cài đặt ứng dụng không xác định (Install unknown apps)"</em>, chọn <strong>Cài đặt → Cho phép từ nguồn này</strong> (Chrome / Tệp của bạn) rồi quay lại nhấn <strong>Cài đặt</strong>.
+              </li>
+              <li>
+                <strong>Bỏ qua cảnh báo Play Protect (nếu có):</strong> Do ứng dụng phát hành trực tiếp phục vụ học phần (chưa lên Google Play), nếu xuất hiện cảnh báo <em>"Ứng dụng chưa được nhận dạng"</em>, chọn <strong>Vẫn cài đặt (Install anyway)</strong>.
+              </li>
+              <li>
+                <strong>Đăng nhập hoặc xem ở chế độ khách:</strong> Mở app <strong>HitDad</strong>, đăng nhập bằng tài khoản CLB / tài khoản test được cấp, đăng ký mới kèm xác thực email OTP, hoặc bấm <strong>Xem với tư cách khách</strong> để tham quan lịch đá.
+              </li>
+            </ol>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screens Showcase -->
+    <section class="section section-alt" id="screens">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Application Screens &amp; Interaction States</span>
+          <!-- TODO(vdthang221 / nbThien0101): Thay thế ảnh trong landing-page/assets/ bằng bộ ảnh chụp màn hình APK thật trước Mốc 2 (19/12) -->
+          <h2 class="section-title">Các màn hình chính &amp; trạng thái tương tác của ứng dụng</h2>
+          <p class="section-subtitle">
+            Bấm từng nhóm bộ lọc hoặc bấm vào ảnh màn hình bất kỳ để phóng to kiểm tra chi tiết. Toàn bộ luồng từ lịch đá, vote giờ, chia đội, check-in tại sân đến thanh toán VietQR đều đã được hiện thực hóa trên Expo / React Native.
           </p>
         </div>
 
@@ -474,7 +537,7 @@
     </section>
 
     <!-- Design System & Mobile Ergonomics -->
-    <section class="section section-alt" id="design-system">
+    <section class="section" id="design-system">
       <div class="container">
         <div class="section-head">
           <span class="eyebrow">Design System &amp; Mobile Ergonomics</span>
@@ -523,6 +586,65 @@
       </div>
     </section>
 
+    <!-- Feedback & User Evaluation Channel (Required by Assignment 3 Section 4.1 & 4.2) -->
+    <section class="section section-alt" id="feedback">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">User Feedback &amp; Continuous Improvement</span>
+          <h2 class="section-title">Kênh gửi phản hồi &amp; báo lỗi trực tiếp cho đội ngũ phát triển</h2>
+          <p class="section-subtitle">
+            Mọi trải nghiệm thực tế sau khi cài đặt ứng dụng APK đều được nhóm tổng hợp ẩn danh cùng dữ liệu giám sát kỹ thuật để cải tiến ngay cho bản phát hành kế tiếp.
+          </p>
+        </div>
+
+        <div class="cards-2">
+          <article class="card" data-reveal="fade-up">
+            <span class="stage-pill green">Khảo sát trải nghiệm (2 phút)</span>
+            <h3>Form đánh giá người dùng CSE HitDad</h3>
+            <p>
+              Sau khi trực tiếp cài đặt và trải nghiệm các tác vụ chính trên ứng dụng Android, hãy gửi đánh giá về độ dễ dùng, tốc độ phản hồi, điểm gây khựng và đề xuất nâng cấp ưu tiên cho bản <code>v1.0.1</code>. Khách tải từ Landing Page có thể bỏ trống ô mã tester <code>U01–U07</code>.
+            </p>
+            <div class="download-actions" style="margin-top: 18px;">
+              <a
+                class="btn btn-primary"
+                href="https://docs.google.com/forms/d/e/1FAIpQLSeCCaosVZFY_lizMRuQ1zkctJn6gMwVbj5V2-dtHNrrNPeiOA/viewform"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Mở Google Form gửi Feedback
+              </a>
+            </div>
+          </article>
+
+          <article class="card card-soft" data-reveal="fade-up">
+            <span class="stage-pill blue">Issue Tracker công khai</span>
+            <h3>Báo lỗi kỹ thuật &amp; Theo dõi lộ trình sửa lỗi</h3>
+            <p>
+              Phát hiện lỗi hiển thị, lỗi mạng, hoặc muốn theo dõi các cải tiến đang được đội ngũ triển khai? Toàn bộ lỗi tồn đọng và hạng mục nâng cấp đều được ghi nhận minh bạch trên GitHub Issues của dự án.
+            </p>
+            <div class="download-actions" style="margin-top: 18px;">
+              <a
+                class="btn btn-outline"
+                href="https://github.com/HitDad/HitDad/issues/new"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Tạo GitHub Issue báo lỗi
+              </a>
+              <a
+                class="btn btn-outline"
+                href="https://github.com/orgs/HitDad/projects/1"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Xem GitHub Project
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- Development Status & Roadmap -->
     <section class="section" id="status">
       <div class="container">
@@ -530,7 +652,7 @@
           <span class="eyebrow">Product Development Status</span>
           <h2 class="section-title">Lộ trình phát triển sản phẩm (CO3043)</h2>
           <p class="section-subtitle">
-            Website này là trang thông tin chính thức của CSE HitDad trong suốt học phần, được cập nhật liên tục qua từng cột mốc từ khám phá sản phẩm đến phát hành ứng dụng.
+            Website này là trang thông tin chính thức của CSE HitDad trong suốt học phần, được cập nhật liên tục qua từng cột mốc từ khám phá sản phẩm đến phát hành và đánh giá thực tế.
           </p>
         </div>
 
@@ -545,23 +667,23 @@
             </ul>
           </article>
 
-          <article class="card roadmap-card is-current">
-            <span class="stage-pill blue">Đang hoàn tất · Assignment 2 (Hiện tại)</span>
+          <article class="card roadmap-card">
+            <span class="stage-pill green">Đã hoàn thành · Assignment 2</span>
             <h3>UI/UX Design, Prototype &amp; Validation</h3>
             <ul class="roadmap-list">
               <li>Hoàn thiện Design System &amp; hơn 30 màn hình High-Fidelity Figma.</li>
               <li>Interactive Prototype 5 luồng chính kèm trạng thái Lỗi / Mất mạng / Trống.</li>
-              <li>Kiểm thử khả năng sử dụng (Usability Testing) với người dùng ngoài nhóm và xuất bản Behance Case Study.</li>
+              <li>Kiểm thử Usability Testing (P01–P03) với cải tiến Before/After và xuất bản Behance Case Study.</li>
             </ul>
           </article>
 
-          <article class="card roadmap-card">
-            <span class="stage-pill">Tiếp theo · Assignment 3</span>
-            <h3>Lập trình Mobile App &amp; Phát hành</h3>
+          <article class="card roadmap-card is-current">
+            <span class="stage-pill blue">Đang phát hành &amp; Đánh giá · Assignment 3</span>
+            <h3>Lập trình Mobile App, Release &amp; Evaluation</h3>
             <ul class="roadmap-list">
-              <li>Hiện thực hóa toàn bộ giao diện và luồng MVP bằng Expo / React Native (SDK 58).</li>
-              <li>Tích hợp API backend thực tế, xác thực và luồng VietQR.</li>
-              <li>Cập nhật bản phát hành thử nghiệm (EAS Build) và thu thập phản hồi người dùng trên trang này.</li>
+              <li>Hoàn thiện ứng dụng Expo SDK 58 kết nối REST API v1.2.4, Auth OTP, Guest Mode, Chia đội, Check-in &amp; VietQR.</li>
+              <li>Tích hợp Sentry Monitoring, Automated Testing, GitHub Actions CI và phát hành Android APK (API 33+).</li>
+              <li>Đánh giá thực tế với ≥ 5 người dùng ngoài nhóm và cập nhật cải tiến dựa trên bằng chứng.</li>
             </ul>
           </article>
         </div>
@@ -572,28 +694,36 @@
     <section class="cta-band">
       <div class="container cta-band-inner">
         <div>
-          <h2>Khám phá Prototype &amp; Hồ sơ thiết kế HitDad</h2>
+          <h2>Cài thử CSE HitDad &amp; Gửi góp ý cho đội ngũ</h2>
           <p>
-            Toàn bộ file thiết kế Figma, bài phân tích quy trình thiết kế trên Behance và tài liệu dự án trên GitHub đều được mở công khai phục vụ đánh giá và kiểm thử.
+            Tải trực tiếp bản Android APK, khám phá toàn bộ mã nguồn trên GitHub hoặc tham khảo lại hồ sơ thiết kế Figma và Behance Case Study từ Giai đoạn 2.
           </p>
         </div>
         <div class="hero-ctas" style="margin-bottom: 0;">
           <a
             class="btn btn-white"
-            href="https://www.figma.com/proto/fGXYmJMlxPStGfv1ouUuDe/Figma-HitDad?node-id=1-274&scaling=scale-down&content-scaling=fixed&starting-point-node-id=1%3A274"
+            href="https://github.com/HitDad/HitDad/releases/latest"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Mở Interactive Prototype
+            ⬇ Tải Android APK
           </a>
-            <a
+          <a
+            class="btn btn-outline-light"
+            href="https://docs.google.com/forms/d/e/1FAIpQLSeCCaosVZFY_lizMRuQ1zkctJn6gMwVbj5V2-dtHNrrNPeiOA/viewform"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Gửi Feedback
+          </a>
+          <a
             class="btn btn-outline-light"
             data-behance-link
             href="https://www.behance.net/gallery/258941175/CSE-HitDad-Mobile-App-for-Football-Club-Coordination"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Mở Behance Case Study
+            Behance Case Study
           </a>
         </div>
       </div>
@@ -609,6 +739,16 @@
         </p>
       </div>
       <div class="footer-links">
+        <a href="https://github.com/HitDad/HitDad/releases/latest" target="_blank" rel="noopener noreferrer">
+          Tải Android APK
+        </a>
+        <a
+          href="https://docs.google.com/forms/d/e/1FAIpQLSeCCaosVZFY_lizMRuQ1zkctJn6gMwVbj5V2-dtHNrrNPeiOA/viewform"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Gửi Feedback
+        </a>
         <a
           href="https://www.figma.com/design/fGXYmJMlxPStGfv1ouUuDe/Figma-HitDad?node-id=1-273"
           target="_blank"

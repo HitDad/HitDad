@@ -778,6 +778,65 @@ a {
   width: 100%;
 }
 
+/* Download & Installation Guide (Assignment 3) */
+.download-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.download-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 2px solid var(--hd-blue);
+  box-shadow: var(--hd-shadow);
+}
+
+.release-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.release-badges .stage-pill {
+  margin-bottom: 4px;
+}
+
+.download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.install-note {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--hd-sky);
+  border: 1px solid var(--hd-line);
+  font-size: 13px;
+  color: var(--hd-navy);
+}
+
+.install-steps {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+  color: var(--hd-ink-2);
+}
+
+.install-steps li + li {
+  margin-top: 10px;
+}
+
+.install-steps strong {
+  color: var(--hd-navy);
+}
+
 /* Roadmap */
 .roadmap-card {
   position: relative;
@@ -918,7 +977,8 @@ a {
 /* Responsive Breakpoints */
 @media (max-width: 1024px) {
   .hero-grid,
-  .uvp-box {
+  .uvp-box,
+  .download-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
