@@ -6,6 +6,7 @@
     "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
     "@expo/ui": "~58.0.28",
     "@expo/vector-icons": "^15.1.1",
+    "@sentry/react-native": "~8.39.0",
     "expo": "~58.0.25",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
@@ -48,5 +49,12 @@
     "web": "expo start --web",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "install": {
+      "exclude": [
+        "@sentry/react-native"
+      ]
+    }
+  }
 }

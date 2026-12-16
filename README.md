@@ -90,6 +90,22 @@ Web demo có trước phục vụ tham khảo và nghiên cứu ban đầu:
 - Chuyển sang Review khi có bản bàn giao; chỉ đánh dấu Done sau khi đã xử lý
   nhận xét và được nhóm trưởng xác nhận.
 
+## Giám sát trên Sentry
+
+Đặt `EXPO_PUBLIC_SENTRY_DSN` trong `.env.local` để SDK gửi dữ liệu vào project
+`ton-van-gia-bao/hitdad-mobile`. Đặt `EXPO_PUBLIC_SENTRY_ENVIRONMENT=qa` cho bản
+kiểm thử và `production` cho bản phát hành. Các bản QA ghi toàn bộ trace bình
+chọn. Bản production lấy mẫu 10% trace. Để upload source maps khi build Android,
+đặt `SENTRY_AUTH_TOKEN` trong môi trường build hoặc kho secrets của EAS.
+Repo dùng Sentry SDK 8.39 để tương thích với Expo Router 58.
+
+Trong Sentry Metrics, lọc `hitdad.vote.submission` theo phiên bản app và môi
+trường, rồi nhóm theo `outcome`. Chỉ số hoàn tất là `success / tổng số lượt gửi`.
+Chỉ số lỗi kỹ thuật là `technical_error / tổng số lượt gửi`. `rejected` ghi các
+phản hồi 4xx. Số liệu tính theo lượt gửi đã có kết quả, gồm cả gửi lại và đổi
+bình chọn. Người thoát trước khi gửi nằm ngoài phạm vi đo. Metric chỉ gửi loại
+bình chọn và kết quả.
+
 ## Trạng thái hiện tại
 
 Dự án đã hoàn tất **Assignment 2** (UI/UX Design System, Interactive Prototype 5 luồng trên Figma, kiểm thử Usability Testing P01–P03 với cải tiến Before/After, Behance Product Design Case Study và Product Landing Page công khai tại `https://cse-hitdad.vercel.app`) và đang triển khai ứng dụng di động Expo / React Native cho **Assignment 3**. Tiến độ chi tiết được cập nhật trên GitHub Project và Issues.
