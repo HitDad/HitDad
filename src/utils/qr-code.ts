@@ -168,6 +168,52 @@ export function formatBankAccountNumber(raw: string | null | undefined): string 
 }
 
 /**
+ * Extracts the transaction amount (tag `54`) from an EMVCo VietQR TLV payload,
+ * returning `null` for non-EMVCo URIs (`data:image/`, `http(s)://`) or static QRs without tag `54`.
+ */
+export function parseVietQrAmount(qrValue: string | null | undefined): number | null {
+  if (!qrValue) return null;
+  const trimmed = qrValue.trim();
+  if (
+    !trimmed ||
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://')
+  ) {
+    return null;
+  }
+  if (!trimmed.startsWith('000201')) {
+    return null;
+  }
+
+  let offset = 0;
+  let foundAmount: number | null = null;
+  while (offset + 4 <= trimmed.length) {
+    const tag = trimmed.slice(offset, offset + 2);
+    const lenStr = trimmed.slice(offset + 2, offset + 4);
+    if (!/^\d{2}$/.test(tag) || !/^\d{2}$/.test(lenStr)) {
+      return null;
+    }
+    const len = Number.parseInt(lenStr, 10);
+    const valueStart = offset + 4;
+    const valueEnd = valueStart + len;
+    if (valueEnd > trimmed.length) {
+      return null;
+    }
+    if (tag === '54') {
+      const value = trimmed.slice(valueStart, valueEnd);
+      const parsed = Number(value);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        foundAmount = Math.round(parsed);
+      }
+    }
+    offset = valueEnd;
+  }
+
+  return offset === trimmed.length ? foundAmount : null;
+}
+
+/**
  * Converts a raw EMVCo VietQR payload (from PayOS) into a crisp grayscale PNG data URI,
  * or passes through existing `data:image/` and `http(s)://` image URLs unchanged.
  */

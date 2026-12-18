@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AuthAlert, AuthButton, AuthInput, AuthScreenShell } from '@/components/auth';
+import { AuthButton, AuthInput, AuthScreenShell } from '@/components/auth';
+import { AlertPopupModal, type AlertPopupVariant } from '@/components/modals';
 import { DatePickerField, TimePickerField } from '@/components/ui/date-time-picker';
-import { Radius, Spacing, Typography } from '@/constants/theme';
+import { BorderWidth, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiClientError } from '@/services/api';
 import { sessionService } from '@/services/sessions';
@@ -23,6 +24,15 @@ import { formatSessionDateParts } from '@/utils/format';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+type CreateAlertState = {
+  variant: AlertPopupVariant;
+  title: string;
+  message: string;
+  primaryLabel?: string;
+  retryLabel?: string;
+  onRetry?: () => void;
+};
 
 function shiftIsoDate(playDateStr: string, offsetDays: number): string {
   const parsed = parseIsoDateOnly(playDateStr);
@@ -84,8 +94,28 @@ export default function CreateSessionScreen() {
 
   const [existingStatus, setExistingStatus] = useState<SessionStatus | null>(null);
   const [loadingExisting, setLoadingExisting] = useState(isEditing);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pendingRedirectSessionId, setPendingRedirectSessionId] = useState<string | null>(null);
+  const [alertPopup, setAlertPopup] = useState<CreateAlertState | null>(null);
+
+  const isMountedRef = useRef(true);
+  const handleSubmitRef = useRef<() => Promise<void>>(async () => undefined);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const handleRetryLoadExisting = () => {
+    setAlertPopup(null);
+    setLoadFailed(false);
+    setLoadingExisting(true);
+    setReloadTick((prev) => prev + 1);
+  };
 
   useEffect(() => {
     if (!sessionId) return;
@@ -117,11 +147,23 @@ export default function CreateSessionScreen() {
         setMinPlayers(String(s.minPlayers));
         setMaxPlayers(String(s.maxPlayers));
         setVoteDeadline(formatDeadlineInput(s.voteDeadline));
+        setLoadFailed(false);
       } catch (error) {
         if (active) {
-          setErrorMessage(
-            error instanceof ApiClientError ? error.message : 'Không thể tải thông tin trận.',
-          );
+          setLoadFailed(true);
+          setAlertPopup({
+            variant: 'error',
+            title: 'Không thể tải thông tin trận',
+            message:
+              error instanceof ApiClientError ? error.message : 'Không thể tải thông tin trận.',
+            retryLabel: 'Thử lại',
+            onRetry: () => {
+              setAlertPopup(null);
+              setLoadFailed(false);
+              setLoadingExisting(true);
+              setReloadTick((prev) => prev + 1);
+            },
+          });
         }
       } finally {
         if (active) setLoadingExisting(false);
@@ -132,7 +174,7 @@ export default function CreateSessionScreen() {
     return () => {
       active = false;
     };
-  }, [sessionId]);
+  }, [sessionId, reloadTick]);
 
   const updateSlot = (index: number, key: keyof TimeSlotInput, value: string) => {
     setTimeSlots((prev) =>
@@ -154,7 +196,16 @@ export default function CreateSessionScreen() {
     setTimeSlots((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== index) : prev));
   };
 
+  const showValidationError = (message: string) => {
+    setAlertPopup({
+      variant: 'error',
+      title: 'Chưa thể lưu trận đấu',
+      message,
+    });
+  };
+
   const handleSubmit = async () => {
+    if (submitting || pendingRedirectSessionId) return;
     const trimmedTitle = title.trim();
     const trimmedDate = playDate.trim();
     const trimmedLocation = location.trim();
@@ -163,23 +214,23 @@ export default function CreateSessionScreen() {
     const maxNum = Number.parseInt(maxPlayers, 10);
 
     if (!trimmedTitle) {
-      setErrorMessage('Vui lòng nhập tên buổi đá.');
+      showValidationError('Vui lòng nhập tên buổi đá.');
       return;
     }
     if (!DATE_REGEX.test(trimmedDate)) {
-      setErrorMessage('Ngày đá phải đúng định dạng YYYY-MM-DD (ví dụ 2026-11-25).');
+      showValidationError('Ngày đá phải đúng định dạng YYYY-MM-DD (ví dụ 2026-11-25).');
       return;
     }
     if (!trimmedLocation) {
-      setErrorMessage('Vui lòng nhập tên sân thi đấu.');
+      showValidationError('Vui lòng nhập tên sân thi đấu.');
       return;
     }
     if (trimmedMaps && !/^https?:\/\//i.test(trimmedMaps)) {
-      setErrorMessage('Link Google Maps phải bắt đầu bằng http:// hoặc https://.');
+      showValidationError('Link Google Maps phải bắt đầu bằng http:// hoặc https://.');
       return;
     }
     if (!Number.isFinite(minNum) || minNum < 2 || !Number.isFinite(maxNum) || maxNum < minNum) {
-      setErrorMessage('Số lượng tối thiểu phải >= 2 và không lớn hơn tối đa.');
+      showValidationError('Số lượng tối thiểu phải >= 2 và không lớn hơn tối đa.');
       return;
     }
 
@@ -191,17 +242,17 @@ export default function CreateSessionScreen() {
       (s) => !HHMM_REGEX.test(s.startTime) || !HHMM_REGEX.test(s.endTime),
     );
     if (validSlots.length === 0 || hasInvalidSlot) {
-      setErrorMessage('Mỗi khung giờ cần đúng định dạng HH:mm (ví dụ 18:30 và 20:30).');
+      showValidationError('Mỗi khung giờ cần đúng định dạng HH:mm (ví dụ 18:30 và 20:30).');
       return;
     }
 
     const deadlineIso = toIsoDeadline(voteDeadline);
     if (voteDeadline.trim() && !deadlineIso) {
-      setErrorMessage('Hạn chốt vote cần định dạng YYYY-MM-DD HH:mm (ví dụ 2026-11-23 20:00).');
+      showValidationError('Hạn chốt vote cần định dạng YYYY-MM-DD HH:mm (ví dụ 2026-11-23 20:00).');
       return;
     }
 
-    setErrorMessage(null);
+    setAlertPopup(null);
     setSubmitting(true);
 
     try {
@@ -228,15 +279,48 @@ export default function CreateSessionScreen() {
         ? await sessionService.update(sessionId, payload)
         : await sessionService.create(payload);
 
-      router.replace({ pathname: '/matches/[id]', params: { id: res.session.id } });
+      if (!isMountedRef.current) return;
+      setPendingRedirectSessionId(res.session.id);
+      setAlertPopup({
+        variant: 'success',
+        title: isEditing ? 'Đã cập nhật trận đấu' : 'Đã tạo trận đấu',
+        message: isEditing
+          ? 'Thông tin buổi đá đã được lưu.'
+          : 'Trận đấu mới đã được tạo và thông báo đến thành viên.',
+        primaryLabel: 'Xem trận đấu',
+      });
     } catch (error) {
-      if (error instanceof ApiClientError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage('Không thể lưu trận đấu. Vui lòng thử lại.');
-      }
+      if (!isMountedRef.current) return;
+      setAlertPopup({
+        variant: 'error',
+        title: 'Chưa thể lưu trận đấu',
+        message:
+          error instanceof ApiClientError
+            ? error.message
+            : 'Không thể lưu trận đấu. Vui lòng thử lại.',
+        retryLabel: 'Thử lại',
+        onRetry: () => {
+          setAlertPopup(null);
+          void handleSubmitRef.current();
+        },
+      });
     } finally {
-      setSubmitting(false);
+      if (isMountedRef.current) {
+        setSubmitting(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    handleSubmitRef.current = handleSubmit;
+  });
+
+  const handleCloseAlert = () => {
+    const redirectId = pendingRedirectSessionId;
+    setAlertPopup(null);
+    if (redirectId) {
+      setPendingRedirectSessionId(null);
+      router.replace({ pathname: '/matches/[id]', params: { id: redirectId } });
     }
   };
 
@@ -254,20 +338,26 @@ export default function CreateSessionScreen() {
           label={isEditing ? 'Lưu thay đổi' : 'Tạo trận đấu'}
           onPress={() => void handleSubmit()}
           loading={submitting}
-          disabled={loadingExisting}
+          disabled={loadingExisting || loadFailed || Boolean(pendingRedirectSessionId)}
         />
       }>
       {loadingExisting ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
+      ) : loadFailed ? (
+        <View
+          style={[
+            styles.loadFailedCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}>
+          <Text style={[Typography.section15, { color: colors.text }]}>
+            Chưa thể tải thông tin trận đấu
+          </Text>
+          <AuthButton label="Thử lại" onPress={handleRetryLoadExisting} />
+        </View>
       ) : (
-        <>
-          {errorMessage ? (
-            <AuthAlert title="Chưa thể lưu trận đấu" message={errorMessage} />
-          ) : null}
-
-          <View style={styles.form}>
+        <View style={styles.form}>
             <AuthInput
               label="Tên buổi"
               placeholder="Đá tối thứ Tư"
@@ -463,8 +553,19 @@ export default function CreateSessionScreen() {
               </View>
             </View>
           </View>
-        </>
       )}
+
+      <AlertPopupModal
+        testID="create-alert-modal"
+        visible={Boolean(alertPopup)}
+        variant={alertPopup?.variant ?? 'error'}
+        title={alertPopup?.title ?? ''}
+        message={alertPopup?.message}
+        primaryLabel={alertPopup?.primaryLabel}
+        onClose={handleCloseAlert}
+        retryLabel={alertPopup?.retryLabel}
+        onRetry={alertPopup?.onRetry}
+      />
     </AuthScreenShell>
   );
 }
@@ -473,6 +574,12 @@ const styles = StyleSheet.create({
   loadingBox: {
     paddingVertical: 48,
     alignItems: 'center',
+  },
+  loadFailedCard: {
+    borderRadius: Radius.xl,
+    borderWidth: BorderWidth.default,
+    padding: Spacing.lg,
+    gap: Spacing.md,
   },
   form: {
     gap: Spacing.lg,

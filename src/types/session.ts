@@ -86,14 +86,27 @@ export interface TeamPlayer {
   tier: ApiSkillTier;
   tierScore: number;
   isGoalkeeper: boolean;
+  role?: 'GK' | 'FIELD';
+  isShared?: boolean;
+  isRotating?: boolean;
+  sharedFrom?: string;
+  isGoalkeeperOriginal?: boolean;
   votedAt?: string;
   voteOrder?: number;
+  reserveOrder?: number;
 }
 
 export interface GeneratedTeam {
+  id?: string;
   name?: string;
+  color?: string;
+  bg?: string;
   teamNumber?: number;
+  goalkeeper?: TeamPlayer | null;
   players: TeamPlayer[];
+  totalTierScore?: number;
+  averageTierScore?: number;
+  missingPlayersCount?: number;
   totalScore?: number;
   averageScore?: number;
   goalkeeperCount?: number;

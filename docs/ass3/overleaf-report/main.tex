@@ -1,0 +1,689 @@
+% FORMAT AND PACKAGES
+% {
+\documentclass[a4paper]{article}
+\usepackage{a4wide,amssymb,latexsym,multicol,array,hhline,fancyhdr}
+\usepackage{vntex}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath}
+\usepackage{lastpage}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tabularx, caption}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{setspace}
+\usepackage{tcolorbox}
+\tcbuselibrary{listingsutf8}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[colorlinks]{hyperref}
+
+% FORMATTING
+% {
+\captionsetup{labelfont=bf, textfont=bf}
+\captionsetup[table]{name=Bảng}
+\captionsetup[figure]{name=Hình}
+
+\hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true}
+
+\definecolor{hdBlue}{RGB}{21,70,200}
+\definecolor{hdNavy}{RGB}{10,42,107}
+\definecolor{hdSky}{RGB}{233,240,255}
+\definecolor{hdTodo}{RGB}{185,28,28}
+\definecolor{hdTodoBg}{RGB}{254,242,242}
+\definecolor{hdBorder}{RGB}{211,221,242}
+
+\AtBeginDocument{\renewcommand{\listfigurename}{Danh mục hình ảnh}}
+\AtBeginDocument{\renewcommand{\listtablename}{Danh mục bảng biểu}}
+\AtBeginDocument{\renewcommand*\contentsname{Mục lục}}
+\AtBeginDocument{\renewcommand*\refname{Tài liệu tham khảo}}
+
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{Images/hcmut.png}}
+   \end{picture}&
+	\begin{tabular}{l}
+		\textbf{\bf \ttfamily Trường Đại học Bách Khoa, Thành phố Hồ Chí Minh}\\
+		\textbf{\bf \ttfamily Khoa Khoa học và Kỹ thuật Máy tính}
+	\end{tabular}
+ \end{tabular}
+}
+\fancyhead[R]{
+	\begin{tabular}{l}
+		\tiny \bf \\
+		\tiny \bf
+	\end{tabular}}
+\fancyfoot{} % clear all footer fields
+\fancyfoot[L]{\scriptsize \ttfamily Bài tập lớn Phát triển ứng dụng cho thiết bị di động (CO3043) - Học kỳ 261}
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{3}
+
+\makeatletter
+\newcounter{subsubsubsection}[subsubsection]
+\renewcommand\thesubsubsubsection{\thesubsubsection .\@alph\c@subsubsubsection}
+\newcommand\subsubsubsection{\@startsection{subsubsubsection}{4}{\z@}%
+                                     {-3.25ex\@plus -1ex \@minus -.2ex}%
+                                     {1.5ex \@plus .2ex}%
+                                     {\normalfont\normalsize\bfseries}}
+\newcommand*\l@subsubsubsection{\@dottedtocline{3}{10.0em}{4.1em}}
+\newcommand*{\subsubsubsectionmark}[1]{}
+\makeatother
+
+\renewcommand{\arraystretch}{1.28}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlist[itemize]{leftmargin=1.4em,itemsep=3pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=3pt,topsep=4pt}
+
+% Macro đánh dấu phần còn thiếu cần thành viên điền trước khi nộp
+\newcommand{\todo}[1]{\textcolor{hdTodo}{\textbf{[#1]}}}
+
+\newtcolorbox{infobox}[1]{
+  colback=hdSky,
+  colframe=hdBlue,
+  fonttitle=\bfseries,
+  title={#1},
+  boxrule=0.7pt,
+  arc=3pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt
+}
+
+\newtcolorbox{todobox}[1]{
+  colback=hdTodoBg,
+  colframe=hdTodo,
+  fonttitle=\bfseries,
+  title={#1},
+  boxrule=0.7pt,
+  arc=3pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt
+}
+
+% Hộp khung ảnh chờ chèn ảnh thật vào thư mục Images/ trên Overleaf
+\newcommand{\placeholderfigure}[3]{%
+  \begin{figure}[H]
+    \centering
+    \begin{tcolorbox}[
+      colback=hdSky!45,
+      colframe=hdBorder,
+      width=0.92\textwidth,
+      arc=3pt,
+      boxrule=0.7pt,
+      halign=center
+    ]
+      \vspace{0.9cm}
+      \textbf{\color{hdNavy}#1}\\[6pt]
+      \small\color{gray}Tải ảnh lên \texttt{#2} trên Overleaf, sau đó thay hộp này bằng \texttt{\textbackslash includegraphics[width=0.92\textbackslash textwidth]\{#2\}}.
+      \vspace{0.9cm}
+    \end{tcolorbox}
+    % \includegraphics[width=0.92\textwidth]{#2}
+    \caption{#3}
+  \end{figure}
+}
+
+\lstset{frame=tb,
+  aboveskip=3mm,
+  belowskip=3mm,
+  showstringspaces=false,
+  columns=flexible,
+  basicstyle={\small\ttfamily},
+  numbers=none,
+  breaklines=true,
+  breakatwhitespace=true,
+  tabsize=2
+}
+% }
+% }
+
+% DOCUMENT
+\begin{document}
+
+% ==============================================================================
+% TITLE PAGE (Đúng chuẩn mẫu BTL Khoa KH&KTMT - HCMUT)
+% ==============================================================================
+\begin{titlepage}
+\begin{center}
+ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH \\
+TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
+KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+\end{center}
+
+\vspace{1cm}
+
+\begin{figure}[h!]
+\begin{center}
+\includegraphics[width=4cm]{Images/hcmut.png}
+\end{center}
+\end{figure}
+
+\vspace{0.8cm}
+
+\begin{center}
+\begin{tabular}{@{}p{0.94\textwidth}@{}}
+\multicolumn{1}{@{}c@{}}{\textbf{\large PHÁT TRIỂN ỨNG DỤNG CHO THIẾT BỊ DI ĐỘNG}}\\[4pt]
+\multicolumn{1}{@{}c@{}}{\textbf{\large (CO3043) -- HỌC KỲ 261}}\\[8pt]
+\hline
+\\[2pt]
+\multicolumn{1}{@{}l@{}}{\textbf{\Large Bài tập lớn -- Assignment 3}}\\[12pt]
+\multicolumn{1}{@{}c@{}}{\textbf{\textit{\Huge ``CSE HitDad''}}}\\[8pt]
+\multicolumn{1}{@{}c@{}}{\normalsize Mobile Application Development, Release, and Evaluation}\\[10pt]
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{1.5cm}
+
+\begin{table}[h]
+\centering
+    \begin{tabular}{rl}
+    \hspace{1.8cm}\textbf{GV hướng dẫn}:
+    & \todo{Điền tên Giảng viên hướng dẫn} \\
+    & \\[8pt]
+    \textbf{Sinh viên}: & \textbf{L02\_Hiền và nhiều tài} \\
+    & Nguyễn Bảo Thiên - 2313215 \\
+    & Vũ Đức Thắng - \todo{MSSV} \\
+    & Nguyễn Tăng Vũ - \todo{MSSV} \\
+    & Phạm Xuân Vũ - \todo{MSSV} \\
+    & Tôn Văn Gia Bảo - \todo{MSSV} \\
+    \end{tabular}
+\end{table}
+
+\vfill
+\begin{center}
+{\footnotesize THÀNH PHỐ HỒ CHÍ MINH, THÁNG 12/2026}
+\end{center}
+\end{titlepage}
+
+\pagebreak
+\renewcommand{\contentsname}{Mục lục}
+\tableofcontents
+\pagebreak
+
+% ==============================================================================
+% DANH SÁCH THÀNH VIÊN & CÔNG VIỆC (Giữ đúng bố cục bảng của mẫu)
+% ==============================================================================
+\section*{Danh sách thành viên \& công việc}
+\addcontentsline{toc}{section}{Danh sách thành viên \& công việc}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|c|l|c|Y|c|}
+\hline
+\textbf{STT} & \textbf{Họ tên} & \textbf{MSSV} & \textbf{Công việc (Assignment 3)} & \textbf{\% hoàn thành}\\
+\hline
+\multirow{3}{*}{\textbf{1}} & \multirow{3}{*}{\textbf{Nguyễn Bảo Thiên}} & \multirow{3}{*}{\textbf{2313215}} &
+- Nhóm trưởng: điều phối GitHub Project/Issues, thiết lập CI (\texttt{ci.yml}) & \multirow{3}{*}{100\%}\\
+ & & & - Cài đặt Chế độ Khách (Guest Mode) \& Chờ duyệt thành viên & \\
+ & & & - Cập nhật Landing Page Ass 3, khởi tạo \texttt{AI\_ASSISTANCE.md} \& tổng hợp báo cáo & \\
+\hline
+\multirow{3}{*}{2} & \multirow{3}{*}{Tôn Văn Gia Bảo} & \multirow{3}{*}{\todo{MSSV}} &
+- Triển khai luồng Match/Teams/Attendance/Club, upload ảnh/QR \& sửa lỗi VietQR & \multirow{3}{*}{100\%}\\
+ & & & - Tích hợp Sentry Monitoring, Expo Push Notifications (FCM V1) \& EAS APK & \\
+ & & & - Xây dựng bản cải tiến sau User Testing \& viết mục 2.2, 2.5, 4.3 & \\
+\hline
+\multirow{3}{*}{3} & \multirow{3}{*}{Phạm Xuân Vũ} & \multirow{3}{*}{\todo{MSSV}} &
+- Xây dựng Design Tokens, API Client v1.2.4, Auth OTP, Lịch đá, Vote \& Thanh toán & \multirow{3}{*}{100\%}\\
+ & & & - Triển khai Automated Tests, Manual QA, xác minh Backend \& cấp tài khoản test & \\
+ & & & - Tổng hợp Testing Evidence \& viết mục 2.2 (Backend/API), 2.5 (Testing/QA) & \\
+\hline
+\multirow{3}{*}{4} & \multirow{3}{*}{Nguyễn Tăng Vũ} & \multirow{3}{*}{\todo{MSSV}} &
+- Soạn kịch bản kiểm thử thực tế, bảng hỏi 17 tiêu chí \& mẫu ẩn danh & \multirow{3}{*}{100\%}\\
+ & & & - Tổ chức User Testing ($\ge$ 5 người ngoài nhóm), tổng hợp bằng chứng Drive & \\
+ & & & - Phân tích feedback, log GitHub Issues tồn đọng \& viết mục 2.6 & \\
+\hline
+\multirow{3}{*}{5} & \multirow{3}{*}{Vũ Đức Thắng} & \multirow{3}{*}{\todo{MSSV}} &
+- Chụp bộ ảnh màn hình ứng dụng thật trên Android \& thiết kế Poster khổ A0 (PDF) & \multirow{3}{*}{100\%}\\
+ & & & - Viết mục 2.1 (Tổng quan/MVP), 2.3 (UX \& khác biệt Figma), 2.4 (Quy trình) & \\
+ & & & - Thu thập, đối chiếu và chuẩn hóa bảng Khai báo AI (Mục 5.2) của 5 thành viên & \\
+\hline
+\end{tabularx}
+\caption{Phân công công việc và tỷ lệ hoàn thành của nhóm L02\_Hiền và nhiều tài trong Assignment 3.}
+\end{table}
+
+% ==============================================================================
+% BẢNG TỔNG HỢP 10 NHÓM LIÊN KẾT DELIVERABLES (BẮT BUỘC THEO MỤC 7)
+% ==============================================================================
+\section*{Tổng hợp liên kết sản phẩm bàn giao (Submission Deliverables)}
+\addcontentsline{toc}{section}{Tổng hợp liên kết sản phẩm bàn giao}
+
+Theo yêu cầu tại \textbf{Mục 7} của đề Assignment 3, bảng dưới đây tập hợp đầy đủ 10 nhóm liên kết sản phẩm bàn giao. Nhóm đã kiểm tra quyền truy cập công khai ở chế độ ẩn danh trước khi nộp tệp \texttt{L02\_Hien\_va\_nhieu\_tai\_report.pdf}.
+
+\begin{longtable}{@{}p{0.6cm} p{3.8cm} p{10.4cm}@{}}
+  \toprule
+  \textbf{\#} & \textbf{Hạng mục (Deliverable)} & \textbf{Liên kết truy cập \& Ghi chú} \\
+  \midrule
+  \endhead
+  1 & \textbf{GitHub Organization \& Repositories} &
+    Organization: \url{https://github.com/HitDad} \newline
+    Mobile App Repo: \url{https://github.com/HitDad/HitDad} \newline
+    Backend / API Docs: \url{https://cse-punchdad-api.onrender.com/api-docs/} \newline
+    \todo{Bổ sung link repo backend nếu tách riêng — Xuân Vũ} \\
+  \midrule
+  2 & \textbf{GitHub Project} &
+    Kanban \& Tiến độ: \url{https://github.com/orgs/HitDad/projects/1} \newline
+    Milestone ASS3: \url{https://github.com/HitDad/HitDad/milestone/4} \\
+  \midrule
+  3 & \textbf{Android APK} &
+    Trang phát hành mới nhất: \url{https://github.com/HitDad/HitDad/releases/latest} \newline
+    File APK \texttt{v1.0.1} (API 33+): \url{https://github.com/HitDad/HitDad/releases/download/v1.0.1/HitDad-v1.0.1.apk} \newline
+    \todo{Cập nhật link sang v1.0.2 nếu build bản cải tiến final — Gia Bảo} \\
+  \midrule
+  4 & \textbf{Product Landing Page} &
+    Trang công khai (Vercel): \url{https://cse-hitdad.vercel.app} \\
+  \midrule
+  5 & \textbf{Product Showcase Poster} &
+    File PDF khổ A0: \todo{Dán link công khai Poster A0 PDF — Đức Thắng} \\
+  \midrule
+  6 & \textbf{Figma \& Behance (Ass 2)} &
+    Figma Design: \url{https://www.figma.com/design/fGXYmJMlxPStGfv1ouUuDe/Figma-HitDad?node-id=1-273} \newline
+    Figma Prototype: \url{https://www.figma.com/proto/fGXYmJMlxPStGfv1ouUuDe/Figma-HitDad?node-id=1-274} \newline
+    Behance Case Study: \url{https://www.behance.net/gallery/258941175/CSE-HitDad-Mobile-App-for-Football-Club-Coordination} \\
+  \midrule
+  7 & \textbf{Testing Evidence} &
+    GitHub Actions CI: \url{https://github.com/HitDad/HitDad/actions} \newline
+    Automated \& Manual Test Results: \todo{Dán link tài liệu / PR test — Xuân Vũ} \\
+  \midrule
+  8 & \textbf{User Evaluation Evidence} &
+    Thư mục bằng chứng Drive (Viewer): \url{https://drive.google.com/drive/folders/1vZfDaqV9r2ZRq3cMLzLaYMY3vzHhEjT-} \newline
+    Google Form khảo sát: \url{https://docs.google.com/forms/d/e/1FAIpQLSeCCaosVZFY_lizMRuQ1zkctJn6gMwVbj5V2-dtHNrrNPeiOA/viewform} \\
+  \midrule
+  9 & \textbf{Application Monitoring} &
+    Project Sentry (\texttt{ton-van-gia-bao/hitdad-mobile}) \& báo cáo số liệu: \todo{Dán link báo cáo / ảnh export Sentry — Gia Bảo} \\
+  \midrule
+  10 & \textbf{AI Contribution Documentation} &
+    Mục 7 trong báo cáo này và tệp \texttt{AI\_ASSISTANCE.md} trong repo: \url{https://github.com/HitDad/HitDad/blob/main/AI_ASSISTANCE.md} \\
+  \bottomrule
+\end{longtable}
+
+\pagebreak
+
+% ==============================================================================
+% PHẦN 1 — MỤC 2.1: TỔNG QUAN SẢN PHẨM
+% ==============================================================================
+\section{Tổng quan sản phẩm (Product Overview)}
+
+\subsection{Bài toán, đối tượng mục tiêu và giá trị cốt lõi}
+\textbf{CSE HitDad} là ứng dụng di động quản lý và điều phối trận đấu dành cho các câu lạc bộ bóng đá nội bộ (khởi nguồn từ bài toán vận hành thực tế của câu lạc bộ bóng đá \textbf{CSE FC HCMUT} với quy mô khoảng 30--38 thành viên đá định kỳ hàng tuần). Từ nghiên cứu ở Assignment 1, nhóm nhận diện quy trình tổ chức thủ công qua Messenger, bảng tính và chuyển khoản rời rạc gây ra 3 điểm nghẽn chính:
+\begin{itemize}
+  \item \textbf{Trước trận đấu:} Bình chọn giờ đá trên nhóm chat dễ trôi tin nhắn; chủ kèo phải đếm thủ công quân số, người báo bận và khách mời để giữ sân.
+  \item \textbf{Tại sân bóng:} Điểm danh và cân đội hình theo trình độ (Tier) cùng vị trí Thủ môn mất 15--20 phút đầu giờ; các ca xin nghỉ sát giờ làm xáo trộn đội hình.
+  \item \textbf{Sau trận đấu:} Việc chia lại tiền sân, tiền nước và áo bib theo số người đi thực tế dễ sai sót; chủ kèo ngại nhắn nhắc chuyển khoản từng thành viên.
+\end{itemize}
+
+\textbf{Đối tượng người dùng mục tiêu:}
+\begin{enumerate}
+  \item \textbf{Chủ kèo / Ban quản trị CLB (\texttt{ADMIN}):} Tạo trận, chốt khung giờ, chia đội hình theo Tier và Thủ môn, quản lý điểm danh/khách mời, duyệt đơn xin nghỉ, duyệt thành viên mới và đối soát thanh toán.
+  \item \textbf{Thành viên CLB (\texttt{MEMBER}):} Sinh viên và cựu sinh viên tham gia đá giao lưu định kỳ, thường thao tác nhanh bằng một tay khi đang di chuyển hoặc đứng ngoài sân bóng.
+\end{enumerate}
+
+\textbf{Giá trị cốt lõi (Unique Value Proposition):} Khép kín trọn vẹn vòng đời một trận đấu CLB trên di động (\textit{Vote khung giờ $\rightarrow$ Chia đội cân bằng $\rightarrow$ Điểm danh tại sân $\rightarrow$ Chốt bill VietQR/PayOS}) kèm thông báo đẩy Android và thao tác chạm tối giản, thay thế sự rời rạc của nhóm chat và bảng tính thủ công.
+
+\subsection{Phạm vi tính năng MVP cuối cùng và trạng thái triển khai}
+Bảng~\ref{tab:mvp-scope} phân biệt rõ các tính năng đã triển khai hoàn chỉnh trong bản phát hành Assignment 3, các phần triển khai một phần và các tính năng dự kiến cho các phiên bản tiếp theo.
+
+\begin{longtable}{@{}p{3.1cm} p{6.6cm} p{2.3cm} p{2.4cm}@{}}
+  \caption{Tổng hợp phạm vi MVP cuối cùng và trạng thái triển khai của CSE HitDad.} \label{tab:mvp-scope} \\
+  \toprule
+  \textbf{Nhóm tính năng} & \textbf{Mô tả thực tế trong mã nguồn} & \textbf{Trạng thái} & \textbf{Tuyến màn hình} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Nhóm tính năng} & \textbf{Mô tả thực tế trong mã nguồn} & \textbf{Trạng thái} & \textbf{Tuyến màn hình} \\
+  \midrule
+  \endhead
+  \textbf{F01 · Xác thực, OTP, Hồ sơ \& Guest Mode} &
+    Đăng nhập, đăng ký mới kèm xác thực email OTP 6 số, quên/đặt lại mật khẩu, chỉnh sửa hồ sơ, đổi mật khẩu, tải lên ảnh đại diện và ảnh QR nhận tiền; hỗ trợ Chế độ Khách (chỉ đọc) và trạng thái Chờ duyệt thành viên mới (\texttt{PENDING}). &
+    Hoàn chỉnh &
+    \texttt{(auth)/*}, \texttt{(tabs)/profile} \\
+  \midrule
+  \textbf{F02 · Lịch đá, Tạo trận \& Vote khung giờ} &
+    Hiển thị danh sách trận sắp tới/đã đá, tạo trận đấu mới nhiều khung giờ (Admin), bình chọn tham gia, đề xuất khung giờ phụ và báo vắng nhanh qua Quick-Select Chips. &
+    Hoàn chỉnh &
+    \texttt{(tabs)/index}, \texttt{matches/create}, \texttt{matches/[id]} \\
+  \midrule
+  \textbf{F03 · Chia đội cân bằng \& Xin nghỉ} &
+    Gợi ý và sinh đội hình cân bằng theo hạng kỹ năng (\texttt{S/A/B/C/D/Mới}) và Thủ môn; cho phép thành viên gửi đơn xin nghỉ sau chia đội và Admin điều chỉnh. &
+    Hoàn chỉnh &
+    \texttt{matches/[id]} \\
+  \midrule
+  \textbf{F04 · Điểm danh tại sân \& Khách mời} &
+    Khóa vote, mở bảng điều khiển điểm danh (\textit{attendance dashboard}), điểm danh từng thành viên hoặc hàng loạt (Admin), thêm/sửa/xóa khách mời (\textit{guests}) để tính đúng chi phí. &
+    Hoàn chỉnh &
+    \texttt{matches/[id]} \\
+  \midrule
+  \textbf{F05 · Quyết toán chi phí \& VietQR/PayOS} &
+    Tính lại chi phí theo quân số thực tế, hiển thị mã VietQR/PayOS và thông tin chuyển khoản, cơ chế chống lệch số tiền/QR cũ (\textit{stale QR guard}), thành viên báo đã trả và Admin xác nhận. &
+    Hoàn chỉnh &
+    \texttt{matches/payment} \\
+  \midrule
+  \textbf{F06 · Thành viên CLB, Thông báo \& Push Android} &
+    Danh bạ CLB, tìm kiếm/lọc Thủ môn \& Admin, phân hạng Tier, duyệt đơn gia nhập; hộp thư thông báo (đếm chưa đọc, đọc tất cả), gửi phản hồi và \textbf{Thông báo đẩy Android (FCM V1)} mở thẳng vào hộp thư thông báo. &
+    Hoàn chỉnh &
+    \texttt{(tabs)/club}, \texttt{notifications} \\
+  \midrule
+  \textbf{F07 · Đồng bộ ngoại tuyến nâng cao \& iOS Release} &
+    Hiện ứng dụng đã xử lý trạng thái lỗi mạng kèm nút thử lại; cơ chế hàng đợi ghi ngoại tuyến (\textit{offline write queue}) và phát hành App Store (iOS) được ưu tiên cho các bản tiếp theo. &
+    Dự kiến tương lai &
+    Toàn ứng dụng \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Giải thích các thay đổi quan trọng so với Assignment 1}
+So với đặc tả ban đầu ở Assignment 1, bản triển khai thực tế tại Assignment 3 có 4 điều chỉnh có chủ đích dựa trên ràng buộc vận hành thực tế của CLB CSE FC HCMUT:
+\begin{enumerate}
+  \item \textbf{Bổ sung Chế độ Khách (Read-Only Guest Mode) và Trạng thái Chờ duyệt (\texttt{PENDING}):} Do ứng dụng kết nối cơ sở dữ liệu thật của CLB đã vận hành từ tháng 9, việc cho phép tài khoản mới tự đăng ký xem ngay danh sách thành viên hay chi tiết thanh toán sẽ gây rủi ro lộ thông tin nội bộ. Nhóm bổ sung cơ chế khóa quyền ghi/xem nhạy cảm với tài khoản chờ duyệt, đồng thời mở chế độ Khách chỉ đọc để người mới hoặc giảng viên chấm bài vẫn tham quan được lịch đá ngay lập tức (commit \texttt{d3e8de2}).
+  \item \textbf{Quản lý Khách mời (\textit{Guests}) và Tính lại tiền sân tự động:} Trong thực tế đá phủi, thành viên thường dẫn thêm bạn đi đá ké nên cần API quản lý khách mời và chức năng \texttt{recalculate-payments} để chia tiền chuẩn xác theo quân số thực tế.
+  \item \textbf{Cơ chế chống lệch số tiền và Race Condition cho VietQR:} Khi thử nghiệm thực tế, nếu Admin vừa cập nhật lại tổng chi phí trong lúc thành viên đang mở màn thanh toán, mã QR cũ có thể sai số tiền. Nhóm bổ sung lớp bảo vệ đối chiếu số tiền và cô lập thông tin người nhận tiền (\texttt{src/utils/qr-code.ts}, commit \texttt{d7e881c}).
+  \item \textbf{Tích hợp Thông báo đẩy Android gốc (Expo Push + FCM V1) ở bản \texttt{v1.0.1}:} Thay vì chỉ giữ danh sách thông báo trong app như dự kiến tối giản, nhóm hoàn thiện luôn đăng ký push token gắn với vòng đời đăng nhập/đăng xuất để chủ kèo nhắc vote và nhắc đóng tiền hiệu quả hơn (commit \texttt{89e37a3}).
+\end{enumerate}
+
+% ==============================================================================
+% PHẦN 2 — MỤC 2.2: KIẾN TRÚC HỆ THỐNG VÀ TRIỂN KHAI
+% ==============================================================================
+\section{Kiến trúc hệ thống và Triển khai (System Architecture \& Implementation)}
+
+\subsection{Kiến trúc ứng dụng di động và các thành phần chính}
+Ứng dụng di động được tổ chức theo kiến trúc phân lớp rõ trách nhiệm trên nền \textbf{Expo SDK 58} (React 19.3, React Native 0.88.1, TypeScript chế độ \texttt{strict}) và \textbf{Expo Router} (file-based routing):
+\begin{itemize}
+  \item \textbf{Tầng Điều hướng \& Màn hình (\texttt{src/app/}):} Định nghĩa 4 nhóm tuyến chính: xác thực (\texttt{(auth)/}: \texttt{login}, \texttt{register}, \texttt{verify-otp}, \texttt{forgot-password}, \texttt{reset-password}), thanh điều hướng đáy (\texttt{(tabs)/}: \texttt{index}, \texttt{club}, \texttt{profile}), nghiệp vụ trận đấu (\texttt{matches/create}, \texttt{matches/[id]}, \texttt{matches/payment}) và hộp thư \texttt{notifications}. Quyền truy cập tuyến được bảo vệ khai báo ngay tại \texttt{src/app/\_layout.tsx} bằng \texttt{<Stack.Protected>} theo 3 mức \texttt{!isAuthenticated}, \texttt{isClubMember} và \texttt{isAdmin}.
+  \item \textbf{Tầng Giao diện tái sử dụng (\texttt{src/components/}):} Chia theo miền chức năng gồm \texttt{auth/}, \texttt{matches/} (\texttt{match-teams-section}, \texttt{match-attendance-section}, \texttt{featured-match-card}, \texttt{time-slot-card}), \texttt{payments/} (\texttt{vietqr-card}, \texttt{payment-summary-card}), \texttt{club/} (\texttt{club-directory}, \texttt{profile-actions}), \texttt{modals/} và \texttt{navigation/}.
+  \item \textbf{Tầng Trạng thái \& Hook nền tảng (\texttt{src/contexts/}, \texttt{src/hooks/}):} \texttt{AuthContext} quản lý trạng thái người dùng, phiên đăng nhập, chế độ Khách; hook \texttt{useAndroidPush} điều phối vòng đời đăng ký/hủy đăng ký thông báo đẩy Android.
+  \item \textbf{Tầng Dịch vụ \& Tiện ích (\texttt{src/services/}, \texttt{src/utils/}):} Tập trung toàn bộ endpoint REST API v1.2.4 trong \texttt{src/services/api/endpoints.ts} và bộ gọi HTTP chuẩn hóa \texttt{apiRequest} tại \texttt{src/services/api/client.ts}, tách thành 8 service miền (\texttt{auth}, \texttt{users}, \texttt{sessions}, \texttt{votes}, \texttt{attendance}, \texttt{payments}, \texttt{notifications}, \texttt{feedback}).
+\end{itemize}
+
+\placeholderfigure{Sơ đồ kiến trúc hệ thống CSE HitDad (Expo Mobile App $\leftrightarrow$ REST API v1.2.4 Render $\leftrightarrow$ PayOS / FCM V1 / Sentry)}{Images/system-architecture.png}{Kiến trúc tổng thể hệ thống CSE HitDad phản ánh mã nguồn triển khai thực tế.}
+
+\subsection{Luồng dữ liệu, quản lý trạng thái và lưu trữ cục bộ}
+\begin{itemize}
+  \item \textbf{Lưu trữ phiên bảo mật:} Access token, refresh token và Android push token (\texttt{hitdad\_android\_push\_token}) được lưu mã hóa trong \textbf{Android Keystore} thông qua \texttt{expo-secure-store}, tuyệt đối không lưu văn bản thuần.
+  \item \textbf{Xoay vòng token an toàn (Single-Flight Refresh):} Trong \texttt{src/services/api/client.ts}, khi nhiều yêu cầu gặp lỗi HTTP 401 đồng thời, biến \texttt{inflightRefresh} gom toàn bộ lời gọi làm mới vào đúng 1 yêu cầu \texttt{POST /api/auth/refresh} duy nhất để tránh đua token; nếu refresh thất bại, hệ thống xóa token và điều hướng về màn đăng nhập.
+  \item \textbf{Chống Race Condition cho mã VietQR:} Màn \texttt{matches/payment.tsx} kết hợp \texttt{src/utils/qr-code.ts} kiểm tra tính khớp số tiền giữa hóa đơn mới nhất và mã QR đang hiển thị, đồng thời cô lập dữ liệu người nhận tiền theo từng lần tải để tránh hiển thị nhầm QR cũ khi chuyển khoản.
+  \item \textbf{Đồng bộ Push Token an toàn khi Đăng xuất:} Trước khi xóa phiên đăng nhập, \texttt{disconnectAndroidPush()} lưu trước token vào \texttt{SecureStore} từ lúc đăng ký và hủy đồng thời cả bản ghi trên backend lẫn transport FCM gốc (giới hạn thời gian tối đa 4 giây bằng \texttt{Promise.race} + \texttt{AbortController}) để tài khoản mới đăng nhập trên cùng máy không nhận nhầm thông báo của tài khoản cũ.
+\end{itemize}
+
+\subsection{Dịch vụ Backend, CSDL và tích hợp bên ngoài}
+\begin{itemize}
+  \item \textbf{Backend Web Service:} Triển khai độc lập tại \url{https://cse-punchdad-api.onrender.com} (OpenAPI v1.2.4 tại \url{/api-docs/}), cung cấp đầy đủ nghiệp vụ xác thực OTP, quản lý thành viên/đơn gia nhập, phiên đấu, bình chọn, gợi ý chia đội, điểm danh/khách mời, quyết toán thanh toán, thông báo và phản hồi. \todo{Phạm Xuân Vũ bổ sung 2--3 dòng ngắn về stack Backend/CSDL (ví dụ Node.js/Express/Database đang dùng trên Render).}
+  \item \textbf{Tích hợp Thanh toán VietQR \& PayOS:} Hỗ trợ hiển thị mã QR cá nhân của chủ kèo kèm nội dung chuyển khoản chuẩn và liên kết cổng PayOS (\texttt{payos-link}, \texttt{payos-status}, webhook xác nhận).
+  \item \textbf{Firebase Cloud Messaging (FCM V1) qua Expo Notifications:} Sử dụng dự án Firebase \texttt{hitdad-tvgb05-mobile} gắn với định danh gói \texttt{com.tvgb05.HitDad} để gửi thông báo đẩy xuống thiết bị Android APK.
+  \item \textbf{Sentry Monitoring (\texttt{@sentry/react-native \~8.39.0}):} Kết nối project \texttt{ton-van-gia-bao/hitdad-mobile}, cấu hình tắt thu thập PII (\texttt{sendDefaultPii: false}, \texttt{maxBreadcrumbs: 0}, \texttt{tracePropagationTargets: []}, \texttt{beforeSend} xóa \texttt{request} và \texttt{user}), đo chỉ số tương tác \& độ ổn định luồng bình chọn qua metric \texttt{hitdad.vote.submission} và span \texttt{vote.submit}.
+\end{itemize}
+
+\subsection{Lựa chọn công nghệ và lý do kỹ thuật}
+
+\begin{longtable}{@{}p{3.2cm} p{4.1cm} p{7.5cm}@{}}
+  \caption{Tổng hợp công nghệ sử dụng và lý do lựa chọn kỹ thuật.} \\
+  \toprule
+  \textbf{Thành phần} & \textbf{Công nghệ / Thư viện} & \textbf{Lý do lựa chọn phù hợp cho HitDad} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Thành phần} & \textbf{Công nghệ / Thư viện} & \textbf{Lý do lựa chọn phù hợp cho HitDad} \\
+  \midrule
+  \endhead
+  Framework di động & Expo SDK 58, React Native 0.88.1, TypeScript strict & Chia sẻ 1 codebase TypeScript an toàn kiểu; dùng Continuous Native Generation (CNG) và EAS Build xuất trực tiếp APK Android 13+ mà không cần bảo trì thủ công mã native. \\
+  \midrule
+  Điều hướng & Expo Router (\texttt{\~58.0.31}) & Hỗ trợ \texttt{typedRoutes} và \texttt{Stack.Protected} giúp bảo vệ tuyến theo vai trò (\texttt{GUEST}, \texttt{PENDING}, \texttt{MEMBER}, \texttt{ADMIN}) gọn gàng, giảm lỗi rò màn hình. \\
+  \midrule
+  Lưu trữ \& Quyền & \texttt{expo-secure-store}, \texttt{expo-image-picker}, \texttt{expo-notifications} & Dùng module chính chủ Expo đảm bảo tương thích SDK 58, mã hóa token trên thiết bị và xin quyền ảnh/thông báo chuẩn Android 13+. \\
+  \midrule
+  Giám sát \& CI & Sentry SDK 8.39, GitHub Actions, \texttt{pnpm 12} & Sentry hỗ trợ đồng thời Crash, Structured Logs, Tracing và Custom Metrics trên 1 SDK miễn phí, cấu hình lọc PII rõ ràng; \texttt{pnpm --frozen-lockfile} giữ build CI nhất quán. \\
+  \bottomrule
+\end{longtable}
+
+% ==============================================================================
+% PHẦN 3 — MỤC 2.3 & 3.4: TRẢI NGHIỆM NGƯỜI DÙNG & ĐẶC THÙ DI ĐỘNG
+% ==============================================================================
+\section{Trải nghiệm người dùng và Đặc thù di động}
+
+\subsection{Các luồng người dùng chính và ảnh chụp màn hình ứng dụng thực tế}
+Ứng dụng hiện thực hóa đầy đủ hệ thống nhận diện từ Assignment 2 (bộ màu xanh dương \texttt{\#1546C8} / navy \texttt{\#0A2A6B}, phông chữ \textbf{Be Vietnam Pro}, nút hành động đặt trong vùng ngón cái) trên 5 luồng chính:
+\begin{enumerate}
+  \item \textbf{Xác thực, OTP \& Chế độ Khách:} Đăng nhập, đăng ký kèm xác thực OTP 6 chữ số, khôi phục mật khẩu và xem lịch ở chế độ Khách.
+  \item \textbf{Lịch đá, Tạo trận \& Vote khung giờ:} Theo dõi kèo sắp tới/đã đá, tạo trận mới nhiều khung giờ và bình chọn hoặc báo vắng bằng Quick-Select Chips.
+  \item \textbf{Chia đội, Xin nghỉ \& Điểm danh tại sân:} Xem/sinh đội hình theo Tier (\texttt{S/A/B/C/D/Mới}) và Thủ môn, duyệt xin nghỉ, điểm danh thành viên và thêm khách mời.
+  \item \textbf{Quyết toán chi phí \& VietQR:} Xem chi tiết chia tiền, sao chép nội dung chuyển khoản/quét mã VietQR, báo đã chuyển khoản và Admin xác nhận.
+  \item \textbf{Thành viên CLB, Thông báo \& Hồ sơ:} Danh bạ CLB, duyệt đơn gia nhập, hộp thư thông báo kèm push notification Android, cập nhật ảnh đại diện và mã QR nhận tiền.
+\end{enumerate}
+
+\placeholderfigure{Ảnh chụp màn hình ứng dụng thật trên Android: Đăng nhập/Guest Mode, Lịch đá \& Bình chọn khung giờ}{Images/screens-auth-schedule.png}{Ảnh chụp màn hình thực tế các luồng Xác thực, Lịch đá và Bình chọn khung giờ trên Android.}
+
+\placeholderfigure{Ảnh chụp màn hình ứng dụng thật trên Android: Chia đội, Điểm danh, Thanh toán VietQR \& Thành viên CLB}{Images/screens-checkin-payment-club.png}{Ảnh chụp màn hình thực tế các luồng Chia đội, Điểm danh, Thanh toán VietQR và Thành viên CLB.}
+
+\subsection{Giải thích khác biệt giữa thiết kế Figma (Ass 2) và bản triển khai thực tế}
+\begin{longtable}{@{}p{3.2cm} p{4.9cm} p{6.7cm}@{}}
+  \caption{Đối chiếu các điểm điều chỉnh có chủ đích từ Figma Ass 2 sang ứng dụng thực tế Ass 3.} \\
+  \toprule
+  \textbf{Khu vực} & \textbf{Thiết kế Figma (Ass 2)} & \textbf{Bản triển khai thực tế (Ass 3) \& Lý do} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Khu vực} & \textbf{Thiết kế Figma (Ass 2)} & \textbf{Bản triển khai thực tế (Ass 3) \& Lý do} \\
+  \midrule
+  \endhead
+  Xác thực \& Khởi động & Chưa tách luồng khách vãng lai và tài khoản chưa duyệt. & Bổ sung \textbf{Read-Only Guest Mode} và trạng thái \textbf{Pending Approval} (commit \texttt{d3e8de2}) để bảo vệ dữ liệu CLB thật nhưng vẫn cho phép người mới xem lịch đá. \\
+  \midrule
+  Thanh toán VietQR & Hiển thị tĩnh mã QR của 1 trận mẫu. & Bổ sung kiểm tra khớp số tiền (\textit{stale QR guard}), cô lập dữ liệu người nhận và chống race condition (commit \texttt{d7e881c}) khi Admin tính lại tiền sân. \\
+  \midrule
+  Hồ sơ \& Thông báo & Minh họa xem hồ sơ cơ bản và danh sách thông báo tĩnh. & Bổ sung tải ảnh đại diện/mã QR cá nhân (\texttt{expo-image-picker}) và nhận thông báo đẩy thật qua FCM V1 (\texttt{useAndroidPush}, \texttt{v1.0.1}). \\
+  \midrule
+  Khác biệt bổ sung & \todo{Đức Thắng bổ sung thêm nếu có khác biệt khi chụp ảnh thật} & \todo{Giải thích lý do UX/kỹ thuật tương ứng} \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Xử lý các yếu tố đặc thù của môi trường di động (Mục 3.4)}
+\begin{itemize}
+  \item \textbf{Vòng đời ứng dụng (\texttt{AppState}) \& Trạng thái phiên:} Tự hydrate token từ \texttt{expo-secure-store} khi khởi chạy; lắng nghe sự kiện \texttt{AppState} chuyển sang \texttt{active} trong \texttt{useAndroidPush} để đồng bộ lại trạng thái quyền thông báo mà không làm phiền người dùng bằng popup lặp lại.
+  \item \textbf{Mạng không ổn định \& Lỗi kết nối:} Mọi màn hình tải dữ liệu đều xử lý đủ 4 trạng thái \texttt{loading}, \texttt{empty}, \texttt{success}, \texttt{error} kèm nút thử lại (đặc biệt hữu ích khi sóng 4G yếu tại sân hoặc backend Render mất 15--30s khởi động lạnh).
+  \item \textbf{Quyền thiết bị (Device Permissions):} Khai báo rõ mục đích quyền thư viện ảnh trong \texttt{app.json} (\texttt{photosPermission}, tắt \texttt{microphonePermission: false}); khi người dùng từ chối quyền thông báo Android 13+ (\texttt{POST\_NOTIFICATIONS}), ứng dụng không crash mà tự động gọi \texttt{revokeDevice()} dọn subscription cũ.
+  \item \textbf{Đa kích thước màn hình \& Trợ năng:} Dùng \texttt{react-native-safe-area-context}, giới hạn bề rộng nội dung tối đa và tôn trọng cài đặt giảm chuyển động hệ thống (\texttt{useReducedMotion} tại \texttt{\_layout.tsx}).
+\end{itemize}
+
+% ==============================================================================
+% PHẦN 4 — MỤC 2.4: QUY TRÌNH PHÁT TRIỂN VÀ ĐÓNG GÓP NHÓM
+% ==============================================================================
+\section{Quy trình phát triển và Đóng góp thành viên}
+
+\subsection{Cách tổ chức dự án và cộng tác trên GitHub}
+Nhóm tiếp tục sử dụng GitHub Organization \texttt{HitDad} đã thiết lập từ Assignment 1 với quy trình quản lý thống nhất:
+\begin{itemize}
+  \item \textbf{Quản lý theo Milestone \& Kanban:} Dự án có 4 Milestone (\texttt{\#1} ASS1, \texttt{\#2} MVP development, \texttt{\#3} ASS2, \texttt{\#4} ASS3) cùng bảng \textbf{GitHub Project \#1} quản lý trạng thái \textit{Backlog $\rightarrow$ To Do $\rightarrow$ In Progress $\rightarrow$ Review $\rightarrow$ Done}. Giai đoạn Assignment 3 được tách thành 6 Issues (\texttt{\#38} đến \texttt{\#43}) gán trực tiếp cho 5 thành viên theo các mốc bàn giao chéo (15/12, 19/12, 21/12, 23/12, 25/12).
+  \item \textbf{Chiến lược phân nhánh \& Code Review:} Phát triển tính năng trên nhánh riêng (\texttt{feat/t14-t15-foundation}, \texttt{vupx}, \texttt{tvgb05/staging}, \texttt{tvgb05/ass3-sentry}), mở Pull Request (\texttt{\#29}, \texttt{\#30}, \texttt{\#37}, \texttt{\#44}) vào \texttt{develop} vượt qua kiểm tra CI tự động trước khi hợp nhất sang \texttt{main} và gắn tag phát hành (\texttt{v1.0.0}, \texttt{v1.0.1}).
+  \item \textbf{Bảo mật kho mã nguồn:} Mọi khóa bí mật (\texttt{EXPO\_PUBLIC\_SENTRY\_DSN}, \texttt{SENTRY\_AUTH\_TOKEN}, \texttt{google-services.json}, keystore) đều bị loại khỏi Git bằng \texttt{.gitignore} và chỉ cấp qua biến môi trường/EAS Secrets.
+\end{itemize}
+
+\subsection{Khó khăn gặp phải trong quá trình phát triển và cách xử lý}
+\begin{enumerate}
+  \item \textbf{Khác biệt nền tảng build Android cục bộ trên Windows \& tương thích Expo SDK 58:} Giới hạn độ dài đường dẫn Windows khi build Android và yêu cầu chọn đúng phiên bản \texttt{@sentry/react-native \~8.39.0} tương thích Expo Router 58. Nhóm giải quyết bằng cấu hình \texttt{eas.json} (EAS Cloud Build), thêm \texttt{pnpm-workspace.yaml} cho phép build \texttt{@sentry/cli} trên \texttt{pnpm 12} và ghim cấu hình \texttt{expo.install.exclude}.
+  \item \textbf{Độ trễ khởi động lạnh (Cold Start) của Backend miễn phí trên Render:} Lần gọi API đầu tiên sau thời gian nghỉ có thể chậm 15--30 giây. Nhóm bổ sung trạng thái chờ rõ ràng, hướng dẫn người dùng trên Landing Page và kịch bản User Testing để không hiểu nhầm app bị treo.
+  \item \textbf{Rủi ro ảnh hưởng dữ liệu thật khi tổ chức User Testing:} Do backend đang phục vụ CLB CSE FC HCMUT thật từ tháng 9, nhóm giải quyết bằng cách tận dụng chính tài khoản thật của thành viên CLB kết hợp tạo riêng 3 trận đấu gắn nhãn \texttt{[TEST]} để thao tác kiểm thử không làm lệch kèo hay sổ tiền thật.
+  \item \textbf{Lỗi bất đồng bộ trên màn thanh toán VietQR:} Phát hiện và xử lý triệt để lỗi hiển thị mã QR cũ lệch số tiền khi chi phí trận thay đổi bằng cơ chế stale QR guard (PR \texttt{\#37}, commit \texttt{d7e881c}).
+\end{enumerate}
+
+% ==============================================================================
+% PHẦN 5 — MỤC 2.5, 3.5 & 3.6: KIỂM THỬ VÀ TRIỂN KHAI
+% ==============================================================================
+\section{Kiểm thử và Triển khai (Testing \& Deployment)}
+
+\subsection{Chiến lược kiểm thử và tích hợp liên tục (CI)}
+Nhóm áp dụng quy trình kiểm thử 3 lớp kết hợp tự động và thủ công:
+\begin{itemize}
+  \item \textbf{Tích hợp liên tục (GitHub Actions CI — \texttt{.github/workflows/ci.yml}):} Tự động chạy khi \texttt{push} hoặc mở \texttt{pull\_request} vào \texttt{develop}/\texttt{main} trên runner Ubuntu (Node 24 theo \texttt{.nvmrc}, \texttt{pnpm 12 --frozen-lockfile}), kiểm tra tuần tự \texttt{pnpm exec tsc --noEmit}, \texttt{pnpm lint} và \texttt{pnpm test}. Toàn bộ các lượt chạy CI gần nhất (kể cả PR \texttt{\#44}) đều đạt trạng thái \textbf{PASS} (thời gian chạy $\approx$ 43--50 giây).
+  \item \textbf{Automated Testing:} \todo{Phạm Xuân Vũ mô tả công cụ test tự động (Jest / jest-expo), các module lõi đã phủ test (\texttt{api/client.ts}, \texttt{utils/payments.ts}, \texttt{utils/sessions.ts}...) và đính kèm số lượng test cases pass / coverage.}
+  \item \textbf{Manual Testing trên thiết bị thật:} Kiểm thử end-to-end bản APK trên thiết bị Android thật (Xiaomi \texttt{2306EPN60G} và máy của các thành viên) ở cả luồng thành công, nhập sai dữ liệu, mất mạng, từ chối quyền thông báo và gửi thử push notification từ web sang APK.
+\end{itemize}
+
+\begin{longtable}{@{}p{1.3cm} p{3.3cm} p{3.9cm} p{3.9cm} p{1.6cm}@{}}
+  \caption{Tổng hợp kịch bản kiểm thử trọng tâm và kết quả thực tế.} \\
+  \toprule
+  \textbf{Mã TC} & \textbf{Kịch bản kiểm thử} & \textbf{Kết quả mong đợi} & \textbf{Kết quả thực tế} & \textbf{Kết quả} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Mã TC} & \textbf{Kịch bản kiểm thử} & \textbf{Kết quả mong đợi} & \textbf{Kết quả thực tế} & \textbf{Kết quả} \\
+  \midrule
+  \endhead
+  \texttt{TC-01} & Khởi chạy APK, tải dữ liệu chế độ Khách từ API Render & Mở app không crash, hiển thị danh sách trận công khai. & Đã kiểm chứng trên Xiaomi (\texttt{v1.0.0}, \texttt{v1.0.1}), không crash. & \textbf{PASS} \\
+  \midrule
+  \texttt{TC-02} & Kiểm tra kiểu tĩnh TypeScript \& quy tắc ESLint trên CI & 0 lỗi typecheck (\texttt{tsc --noEmit}) và 0 lỗi \texttt{expo lint}. & CI pass sạch trên nhánh \texttt{develop} và PR \texttt{\#44}. & \textbf{PASS} \\
+  \midrule
+  \texttt{TC-03} & \todo{Xuân Vũ điền: Automated test API client 401 refresh} & Gộp lời gọi refresh bằng \texttt{inflightRefresh} và retry đúng. & \todo{Kết quả chạy Jest} & \todo{PASS} \\
+  \midrule
+  \texttt{TC-04} & \todo{Xuân Vũ điền: Automated test chia tiền \& stale QR guard} & Phát hiện lệch tiền và chặn xác nhận QR cũ. & \todo{Kết quả chạy Jest} & \todo{PASS} \\
+  \midrule
+  \texttt{TC-05} & \todo{Xuân Vũ/Gia Bảo: Push notification Android \& từ chối quyền} & Nhận push khi cho phép; thu hồi subscription khi từ chối/đăng xuất. & \todo{Kết quả test thực tế trên APK v1.0.1} & \todo{PASS} \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Triển khai Backend, đóng gói Android APK và giới hạn hiện tại}
+\begin{itemize}
+  \item \textbf{Backend vận hành độc lập:} Dịch vụ REST API chạy ổn định trên Render tại \url{https://cse-punchdad-api.onrender.com}, không phụ thuộc máy cục bộ của nhóm phát triển.
+  \item \textbf{Đóng gói \& Phát hành Android APK:} Cấu hình trong \texttt{eas.json} gồm 2 profile xuất trực tiếp \textbf{1 tệp \texttt{.apk} duy nhất}: \texttt{preview} (\texttt{EXPO\_PUBLIC\_SENTRY\_ENVIRONMENT=qa}, lấy mẫu 100\% trace phục vụ QA/User Testing) và \texttt{production} (lấy mẫu 10\% trace). Gói ứng dụng \texttt{com.tvgb05.HitDad} có \texttt{minSdk=24}, \texttt{targetSdk=36} — tương thích hoàn toàn với yêu cầu \textbf{Android 13 (API Level 33)} trở lên.
+  \item \textbf{Lịch sử phiên bản Release trên GitHub:}
+    \begin{itemize}
+      \item \texttt{v1.0.0} (\texttt{HitDad-v1.0.0.apk}, 41.8 MB): Hoàn thiện MVP, tích hợp Sentry Monitoring \& cấu hình EAS APK.
+      \item \texttt{v1.0.1} (\texttt{HitDad-v1.0.1.apk}, 42.6 MB): Bổ sung Expo Push Notifications (FCM V1) và bộ icon ứng dụng HitDad chính thức.
+      \item \todo{\texttt{v1.0.2} (nếu build sau cải tiến User Testing): Mô tả ngắn cải tiến final.}
+    \end{itemize}
+  \item \textbf{Giới hạn hiện tại của bản phát hành:} (1) Backend dùng gói miễn phí Render nên có thể mất 15--30 giây cold start ở yêu cầu đầu tiên sau thời gian không hoạt động; (2) Bản phát hành hiện tập trung nền tảng Android APK (chưa xuất bản bản iOS / Google Play chính thức); (3) Chưa có cơ chế hàng đợi đồng bộ thao tác ghi khi hoàn toàn mất kết nối mạng dài hạn.
+\end{itemize}
+
+\begin{infobox}{Tài khoản Test phục vụ Giảng viên đánh giá ứng dụng (Mục 3.6)}
+  \begin{tabularx}{\textwidth}{@{}l l l Y@{}}
+    \toprule
+    \textbf{Vai trò} & \textbf{Tài khoản / Email} & \textbf{Mật khẩu} & \textbf{Chức năng có thể kiểm tra} \\
+    \midrule
+    \textbf{Admin} & \todo{Xuân Vũ điền} & \todo{Xuân Vũ điền} & Tạo trận, khóa vote, chia đội, điểm danh/khách mời, xác nhận thanh toán, duyệt thành viên. \\
+    \textbf{Member} & \todo{Xuân Vũ điền} & \todo{Xuân Vũ điền} & Xem lịch đá, vote khung giờ, báo vắng/xin nghỉ, thanh toán VietQR, xem CLB \& thông báo. \\
+    \textbf{Guest / OTP} & \textit{Không cần đăng nhập} & --- & Nhấn \textbf{Xem với tư cách khách} tại màn Đăng nhập, hoặc tự đăng ký tài khoản mới kèm mã OTP qua email. \\
+    \bottomrule
+  \end{tabularx}
+\end{infobox}
+
+% ==============================================================================
+% PHẦN 6 — MỤC 2.6 & PHẦN 4: PHÁT HÀNH, ĐÁNH GIÁ VÀ CẢI TIẾN
+% ==============================================================================
+\section{Phát hành, Đánh giá sản phẩm và Cải tiến}
+
+\subsection{Phát hành và quảng bá sản phẩm (Mục 4.1)}
+\begin{itemize}
+  \item \textbf{Product Landing Page (\url{https://cse-hitdad.vercel.app}):} Đã được cập nhật lên phiên bản Assignment 3 gồm: mô tả sản phẩm và giá trị cốt lõi, 6 nhóm tính năng MVP, mục \textbf{Tải Android APK \& Hướng dẫn cài đặt 4 bước cho Android 13+} (kèm lưu ý Render cold start), thư viện ảnh màn hình ứng dụng, và kênh gửi phản hồi (Google Form + GitHub Issues).
+  \item \textbf{Product Showcase Poster (khổ A0 — PDF):} \todo{Vũ Đức Thắng mô tả bố cục Poster A0 (truyền thông bài toán, tính năng nổi bật, ảnh app thật, QR tải APK/Landing Page) và chèn ảnh thu nhỏ tại \texttt{Images/poster-a0-preview.png}.}
+\end{itemize}
+
+\subsection{Kiểm thử người dùng thực và thu thập phản hồi (Mục 4.2)}
+Nhóm tổ chức kiểm thử thực tế với \textbf{5 người tham gia bên ngoài nhóm phát triển} (đáp ứng yêu cầu tối thiểu 5 người của đề bài), là các thành viên thật của CLB bóng đá sử dụng điện thoại Android cá nhân, đại diện đủ cả 2 vai trò mục tiêu (\textbf{4 Thành viên \texttt{U01--U04}} và \textbf{1 Chủ kèo/Admin \texttt{U05}}):
+\begin{itemize}
+  \item \textbf{Quy trình thực hiện:} Người tham gia tự tải và cài đặt trực tiếp tệp Android APK (\texttt{v1.0.1}), bật quay màn hình và thực hiện trọn bộ tác vụ không có dev bấm hộ: 5 tác vụ Member (\texttt{UT-M1} Đăng nhập \& Thông báo; \texttt{UT-M2} Xem lịch \& Vote kèo; \texttt{UT-M3} Báo vắng/Xin nghỉ; \texttt{UT-M4} Kiểm tra bill \& VietQR không chuyển tiền thật; \texttt{UT-M5} Danh bạ CLB \& Đăng xuất); riêng \texttt{U05} thực hiện thêm luồng Đăng ký OTP (\texttt{UT-REG}) và 2 tác vụ Admin (\texttt{UT-A1} Tạo trận; \texttt{UT-A2} Chốt vote \& Xác nhận thanh toán).
+  \item \textbf{Thu thập dữ liệu \& Quyền riêng tư:} Kết hợp quan sát video quay màn hình với bảng hỏi 17 tiêu chí trên Google Form; toàn bộ dữ liệu định danh cá nhân (tên thật, email, thông tin ngân hàng) được che mờ và mã hóa ẩn danh \texttt{U01--U05} trước khi lưu trên thư mục Drive bằng chứng.
+\end{itemize}
+
+\begin{todobox}{Phần cần Nguyễn Tăng Vũ điền sau khi gom đủ 5 bài test ($\le$ 21/12)}
+  \begin{enumerate}
+    \item \textbf{Bảng tổng hợp 5 người tham gia (\texttt{U01--U05}):} Thiết bị/Android version, tỷ lệ hoàn thành các tác vụ \texttt{UT-M1..M5} / \texttt{UT-A1..A2}, điểm trung bình mức dễ dùng, độ tin cậy, tính hữu ích so với Zalo/Messenger và mức hài lòng chung.
+    \item \textbf{Tổng hợp vấn đề phát hiện kèm bằng chứng:} Các điểm gây khựng, thao tác khó hiểu hoặc lỗi kỹ thuật thực tế người test gặp phải (trích dẫn từ Google Form và video ẩn danh trong \texttt{01\_Anonymized\_Screenshots\_Recordings}).
+  \end{enumerate}
+\end{todobox}
+
+\placeholderfigure{Bằng chứng kiểm thử người dùng thực tế (đã che mờ thông tin cá nhân)}{Images/user-testing-evidence.png}{Hình ảnh minh họa người dùng ngoài nhóm thực hiện tác vụ trên ứng dụng Android APK (ẩn danh).}
+
+\subsection{Giám sát ứng dụng và phân tích chỉ số sử dụng (Mục 4.3)}
+Nhóm tích hợp \textbf{Sentry (\texttt{@sentry/react-native \~8.39.0})} vào ứng dụng với mục tiêu đo đồng thời cả \textbf{tương tác người dùng} lẫn \textbf{độ ổn định kỹ thuật} mà vẫn đảm bảo tuyệt đối quyền riêng tư (lọc sạch PII). Cụ thể, luồng bình chọn trận đấu (\texttt{voteService.cast} và \texttt{voteService.update}) được bọc bằng span \texttt{vote.submit} và đếm qua metric \texttt{hitdad.vote.submission} phân loại theo \texttt{action} và \texttt{outcome}:
+\begin{itemize}
+  \item \textbf{Chỉ số hoàn tất bình chọn (Tương tác người dùng):} $\text{Completion Rate} = \frac{\text{success}}{\text{tổng số lượt gửi}}$.
+  \item \textbf{Chỉ số lỗi kỹ thuật (Độ ổn định kỹ thuật):} $\text{Technical Error Rate} = \frac{\text{technical\_error}}{\text{tổng số lượt gửi}}$ (phân tách rõ với \texttt{rejected} cho các lỗi nghiệp vụ HTTP 4xx như vote đã khóa).
+  \item \textbf{Giám sát độ tin cậy chung:} Theo dõi tỷ lệ crash, lỗi ngoại lệ JS, nhật ký cảnh báo đăng ký/hủy Android Push (\texttt{Sentry.logger.warn}) và độ trễ span \texttt{vote.submit}.
+\end{itemize}
+
+\begin{longtable}{@{}p{2.8cm} p{3.4cm} p{2.9cm} p{5.3cm}@{}}
+  \caption{Tổng hợp và diễn giải số liệu giám sát ứng dụng từ Sentry.} \\
+  \toprule
+  \textbf{Mục tiêu đánh giá} & \textbf{Chỉ số (Metric / Signal)} & \textbf{Số liệu thu được} & \textbf{Diễn giải \& Nhận định} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Mục tiêu đánh giá} & \textbf{Chỉ số (Metric / Signal)} & \textbf{Số liệu thu được} & \textbf{Diễn giải \& Nhận định} \\
+  \midrule
+  \endhead
+  Tương tác người dùng & \texttt{hitdad.vote.submission} (\texttt{success} vs \texttt{rejected}) & \todo{Gia Bảo điền số liệu thật từ Sentry} & \todo{Phân tích tỷ lệ hoàn tất và nguyên nhân nếu có lượt rejected 4xx} \\
+  \midrule
+  Độ ổn định kỹ thuật & Crash-free rate, \texttt{technical\_error}, \texttt{vote.submit} latency & \todo{Gia Bảo điền số liệu thật từ Sentry} & \todo{Đánh giá độ ổn định APK, ảnh hưởng cold start / mạng sân bóng} \\
+  \bottomrule
+\end{longtable}
+
+\textbf{Hạn chế của dữ liệu giám sát:} Theo thiết kế hiện tại trong \texttt{README.md}, metric \texttt{hitdad.vote.submission} tính trên các lượt bấm gửi đã có phản hồi (bao gồm gửi lại và đổi bình chọn), chưa ghi nhận người dùng thoát màn hình trước khi nhấn gửi; đồng thời cỡ mẫu kiểm thử ngắn hạn gồm 5 người ngoài nhóm nên cần tiếp tục thu thập thêm khi CLB đưa vào vận hành dài hạn.
+
+\placeholderfigure{Ảnh chụp Dashboard Sentry (Metrics \texttt{hitdad.vote.submission}, Traces \& Issues)}{Images/monitoring-dashboard.png}{Số liệu giám sát độ ổn định kỹ thuật và tương tác người dùng thu thập trên Sentry.}
+
+\subsection{Đánh giá tổng hợp, cải tiến sau đánh giá và hướng phát triển (Mục 4.4)}
+\begin{itemize}
+  \item \textbf{Đánh giá mức độ đạt mục tiêu:} \todo{Nguyễn Tăng Vũ tổng hợp nhận định về tính hữu ích, khả năng sử dụng và độ tin cậy dựa trên đối chiếu giữa kết quả User Testing 5 người và số liệu Sentry.}
+  \item \textbf{Cải tiến đã triển khai và kiểm chứng sau đánh giá:} \todo{Tôn Văn Gia Bảo \& Nguyễn Tăng Vũ trình bày ít nhất 1 cải tiến cụ thể (Before $\rightarrow$ After) xuất phát từ bằng chứng phản hồi/Sentry, dẫn rõ PR/commit và kết quả kiểm chứng lại trên bản APK final.}
+  \item \textbf{Các vấn đề tồn đọng \& kế hoạch bảo trì:} Toàn bộ hạng mục chưa giải quyết trong đợt phát hành hiện tại được tạo thành các Issue công khai tại \url{https://github.com/HitDad/HitDad/issues} kèm giải pháp đề xuất cho các phiên bản tiếp theo (ví dụ: cơ chế đồng bộ offline queue, tối ưu giảm độ trễ cold start backend, mở rộng phát hành iOS/Google Play).
+\end{itemize}
+
+% ==============================================================================
+% PHẦN 7 — MỤC 5.2: KHAI BÁO SỬ DỤNG AI & ĐÓNG GÓP SINH VIÊN
+% ==============================================================================
+\section{Khai báo sử dụng AI và Đóng góp sinh viên}
+
+\subsection{Thang phân loại mức độ hỗ trợ AI (Mục 5.1)}
+Nhóm khai báo nhất quán giữa báo cáo này và tệp \texttt{AI\_ASSISTANCE.md} trong kho mã nguồn theo 4 mức quy định của học phần:
+\begin{itemize}
+  \item \textbf{L0 — Independent Work:} Sinh viên tự thực hiện hoàn toàn, không dùng AI.
+  \item \textbf{L1 — AI-Assisted Work:} AI gợi ý, giải thích, rà soát hoặc hỗ trợ debug; sinh viên thực hiện phần chính.
+  \item \textbf{L2 — AI-Generated with Substantial Student Contributions:} AI sinh phần khung/mã ban đầu; sinh viên phát triển tiếp, chỉnh sửa nghiệp vụ, tích hợp và kiểm chứng đáng kể.
+  \item \textbf{L3 — Predominantly AI-Generated Work:} AI làm phần lớn *(nhóm cam kết không có hạng mục nào nộp ở mức L3)*.
+\end{itemize}
+
+\subsection{Bảng khai báo sử dụng AI và đóng góp sinh viên (Mục 5.2)}
+
+\begin{longtable}{@{}p{2.7cm} p{2.3cm} p{3.3cm} p{3.9cm} p{1.9cm}@{}}
+  \caption{Bảng khai báo sử dụng AI và đóng góp kiểm chứng của sinh viên (đồng bộ \texttt{AI\_ASSISTANCE.md}).} \\
+  \toprule
+  \textbf{Thành phần / Hoạt động} & \textbf{Công cụ AI \& Mức} & \textbf{Đóng góp của AI} & \textbf{Đóng góp \& Kiểm chứng của sinh viên} & \textbf{Phụ trách} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Thành phần / Hoạt động} & \textbf{Công cụ AI \& Mức} & \textbf{Đóng góp của AI} & \textbf{Đóng góp \& Kiểm chứng của sinh viên} & \textbf{Phụ trách} \\
+  \midrule
+  \endhead
+  Khởi tạo Expo SDK 58 \& GitHub Actions CI & Gemini / Antigravity — \textbf{L1} & Gợi ý cấu trúc Expo Router và cấu hình YAML CI (\texttt{tsc}, \texttt{lint}, \texttt{test}). & Quyết định stack, cài đặt bằng \texttt{pnpm}, xác minh CI chạy xanh trên GitHub (\texttt{2f49660}, \texttt{cdf448e}). & Nguyễn Bảo Thiên \\
+  \midrule
+  Design Tokens, API Client v1.2.4, Auth OTP \& Matches/Payments & \todo{Xác nhận công cụ} — \textbf{L2} & Sinh khung models TypeScript, boilerplate API client và các màn hình ban đầu. & Tích hợp REST API thật, xử lý refresh token/401, kiểm thử end-to-end và hoàn thiện PR \texttt{\#29}, \texttt{\#30}. & Phạm Xuân Vũ \\
+  \midrule
+  Luồng Chia đội, Điểm danh, CLB \& Sửa lỗi VietQR & \todo{Xác nhận công cụ} — \textbf{L2 / L1} & Dựng khung layout T-20 $\rightarrow$ T-23 và gợi ý phân tích lỗi race condition QR. & Tích hợp trọn luồng nghiệp vụ, viết logic chống lệch tiền/stale QR và kiểm thử trên máy thật (PR \texttt{\#37}). & Tôn Văn Gia Bảo \\
+  \midrule
+  Chế độ Khách (Guest Mode) \& Trạng thái Chờ duyệt & Gemini / Antigravity — \textbf{L2} & Sinh phần khung kiểm tra quyền đọc/ghi và giao diện trạng thái chờ duyệt. & Thiết kế phân quyền bảo vệ dữ liệu CLB, tinh chỉnh từng màn hình và test thực tế (\texttt{d3e8de2}). & Nguyễn Bảo Thiên \\
+  \midrule
+  Sentry Monitoring, Push Android \& EAS APK Build & Codex \& Gemini / Antigravity — \textbf{L2 / L1} & Hỗ trợ tích hợp Sentry SDK 8.39 (lọc PII), cấu hình \texttt{eas.json} và khung push token. & Cấu hình Sentry/Firebase, kiểm soát vòng đời push/logout, build \& test APK \texttt{v1.0.0}/\texttt{v1.0.1} trên Xiaomi (PR \texttt{\#44}, \texttt{89e37a3}). & Tôn Văn Gia Bảo \\
+  \midrule
+  Automated Testing \& QA & \todo{Cập nhật công cụ — L1/L2} & \todo{Cập nhật sau khi hoàn thiện bộ test tự động} & Thiết kế kịch bản test lõi, chạy xanh trên CI và tổng hợp Testing Evidence. & Phạm Xuân Vũ \\
+  \midrule
+  Product Landing Page (Ass 2 $\rightarrow$ Ass 3) & Gemini / Antigravity — \textbf{L2} & Hỗ trợ dựng bố cục HTML/CSS responsive đồng bộ màu/font Figma và phần tải APK/feedback. & Biên tập nội dung, thay ảnh thật, gắn link APK/Form, deploy Vercel và tự kiểm tra (\texttt{9aaf23f}). & Nguyễn Bảo Thiên \\
+  \midrule
+  User Testing (5 người) \& Phân tích phản hồi & None — \textbf{L0} & Không sử dụng AI trong thu thập và phỏng vấn người dùng. & Tự soạn kịch bản, tổ chức 5 người ngoài nhóm cài \& test APK thật, tổng hợp kết quả ẩn danh. & Nguyễn Tăng Vũ \\
+  \midrule
+  Poster A0 PDF, Biên tập \& Khung Báo cáo Overleaf & \todo{Xác nhận — L0/L1} & Hỗ trợ định dạng khung LaTeX chuẩn mẫu HCMUT và soát lỗi chính tả/Rubric. & Chụp ảnh thật, thiết kế Poster A0, tự viết nội dung phân tích và xác minh toàn bộ số liệu/link. & Vũ Đức Thắng, Cả nhóm \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Cam kết kiểm chứng và trách nhiệm giải trình}
+Toàn bộ mã nguồn và tài liệu có sự hỗ trợ của AI đều được thành viên phụ trách trực tiếp đọc hiểu, điều chỉnh sát nghiệp vụ câu lạc bộ và kiểm chứng qua \texttt{tsc --noEmit}, \texttt{expo lint}, kiểm thử tự động trên CI cùng chạy thử thực tế trên thiết bị Android kết nối Backend công khai. Mỗi thành viên chịu trách nhiệm giải trình đầy đủ các quyết định kỹ thuật và cách kiểm chứng cho phần mình phụ trách.
+
+\end{document}

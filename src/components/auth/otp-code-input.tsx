@@ -78,7 +78,7 @@ export function OtpCodeInput({
                   borderWidth: isActive ? BorderWidth.active : BorderWidth.default,
                 },
               ]}>
-              <Text style={[Typography.date26, { color: colors.text }]}>{digit}</Text>
+              <Text style={[Typography.dateCompact, { color: colors.text }]}>{digit}</Text>
             </View>
           );
         })}

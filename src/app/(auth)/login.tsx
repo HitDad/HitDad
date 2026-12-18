@@ -93,6 +93,14 @@ export default function LoginScreen() {
     }
   };
 
+  const handleContinueAsGuest = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)');
+    }
+  };
+
   return (
     <AuthScreenShell
       header={{
@@ -121,16 +129,18 @@ export default function LoginScreen() {
               </Text>
             </Pressable>
           </View>
+          <Pressable
+            testID="login-continue-guest"
+            onPress={handleContinueAsGuest}
+            hitSlop={8}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.guestLink, pressed && styles.pressed]}>
+            <Text style={[Typography.meta13, { color: colors.textSecondary }]}>
+              Tiếp tục xem với tư cách Khách
+            </Text>
+          </Pressable>
         </>
       }>
-      {serverAlert ? (
-        <AuthAlert
-          variant={serverAlert.variant}
-          title={serverAlert.title}
-          message={serverAlert.message}
-        />
-      ) : null}
-
       <View style={styles.fields}>
         <AuthInput
           label="Tên đăng nhập hoặc Email"
@@ -174,6 +184,14 @@ export default function LoginScreen() {
           onSubmitEditing={handleSubmit}
         />
       </View>
+
+      {serverAlert ? (
+        <AuthAlert
+          variant={serverAlert.variant}
+          title={serverAlert.title}
+          message={serverAlert.message}
+        />
+      ) : null}
     </AuthScreenShell>
   );
 }
@@ -187,6 +205,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: Spacing.xs,
+  },
+  guestLink: {
+    alignSelf: 'center',
+    paddingVertical: 2,
   },
   pressed: {
     opacity: 0.7,

@@ -2,13 +2,17 @@ import type {
   AddTimeSlotResponse,
   CancelSessionBody,
   CreateSessionBody,
+  GenerateTeamsBody,
+  GenerateTeamsResponse,
   LockVoteBody,
   LockVoteResponse,
   MessageResponse,
+  SaveTeamsBody,
   SessionDetailResponse,
   SessionMutationResponse,
   SessionsListResponse,
   SessionStatus,
+  TeamSuggestionsResponse,
   TimeSlotInput,
   UpdateSessionBody,
 } from '@/types';
@@ -40,4 +44,18 @@ export const sessionService = {
 
   lockVote: (id: string, body?: LockVoteBody) =>
     apiClient.post<LockVoteResponse>(API_ENDPOINTS.attendance.lockVote(id), body ?? {}),
+
+  getTeamSuggestions: (id: string, useAttendedOnly?: boolean) =>
+    apiClient.get<TeamSuggestionsResponse>(API_ENDPOINTS.teams.suggestions(id), {
+      query: useAttendedOnly ? { useAttendedOnly: true } : undefined,
+    }),
+
+  generateTeams: (id: string, body?: GenerateTeamsBody) =>
+    apiClient.post<GenerateTeamsResponse>(API_ENDPOINTS.teams.generate(id), body ?? {}),
+
+  saveTeams: (id: string, body: SaveTeamsBody) =>
+    apiClient.put<SessionMutationResponse>(API_ENDPOINTS.teams.save(id), body),
+
+  clearTeams: (id: string) =>
+    apiClient.delete<SessionMutationResponse>(API_ENDPOINTS.teams.clear(id)),
 };

@@ -40,24 +40,44 @@ export function resolvePaymentTotals(
     paymentsSum,
   ]);
 
-  const rawSplitCount = pickFirstPositive([
-    sessionMeta?.splitCount,
-    paymentsData?.summary?.total,
-    payments.length,
-  ]);
+  const firstPositiveAmount = (() => {
+    for (const item of payments) {
+      const amount = parseVndAmount(item.amount);
+      if (amount > 0) return Math.round(amount);
+    }
+    return 0;
+  })();
+
+  const hasUniformPositiveAmounts =
+    firstPositiveAmount > 0 &&
+    payments.every((item) => {
+      const amount = parseVndAmount(item.amount);
+      return amount <= 0 || Math.round(amount) === firstPositiveAmount;
+    });
+
+  const inferredAttendeeCount =
+    totalCost > 0 && hasUniformPositiveAmounts ? Math.round(totalCost / firstPositiveAmount) : 0;
+  const matchesServerShare =
+    inferredAttendeeCount >= payments.length &&
+    inferredAttendeeCount > 0 &&
+    Math.round(totalCost / inferredAttendeeCount) === firstPositiveAmount;
+
+  const rawSplitCount = matchesServerShare
+    ? inferredAttendeeCount
+    : pickFirstPositive([
+        sessionMeta?.splitCount,
+        paymentsData?.summary?.total,
+        payments.length,
+      ]);
   const splitCount = Math.round(rawSplitCount);
 
   let perPerson = 0;
-  if (totalCost > 0 && splitCount > 0) {
+  if (matchesServerShare) {
+    perPerson = firstPositiveAmount;
+  } else if (totalCost > 0 && splitCount > 0) {
     perPerson = Math.round(totalCost / splitCount);
   } else {
-    for (const item of payments) {
-      const amount = parseVndAmount(item.amount);
-      if (amount > 0) {
-        perPerson = Math.round(amount);
-        break;
-      }
-    }
+    perPerson = firstPositiveAmount;
   }
 
   return { totalCost, splitCount, perPerson, paymentsSum };

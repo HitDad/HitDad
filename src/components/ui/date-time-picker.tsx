@@ -176,7 +176,7 @@ export function DatePickerField({
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
 
             <View style={styles.sheetHeader}>
-              <Text numberOfLines={1} style={[Typography.cardTitle24, styles.sheetTitle, { color: colors.text }]}>
+              <Text numberOfLines={1} style={[Typography.cardTitle, styles.sheetTitle, { color: colors.text }]}>
                 {label ?? 'Chọn ngày'}
               </Text>
               <Pressable
@@ -206,7 +206,7 @@ export function DatePickerField({
                     style={({ pressed }) => [
                       styles.presetChip,
                       {
-                        backgroundColor: selected ? colors.primary : colors.primarySurface,
+                        backgroundColor: selected ? colors.primaryFill : colors.primarySurface,
                       },
                       pressed && styles.pressed,
                     ]}>
@@ -279,7 +279,7 @@ export function DatePickerField({
                       style={({ pressed }) => [
                         styles.dayCellInner,
                         isSelected
-                          ? { backgroundColor: colors.primary }
+                          ? { backgroundColor: colors.primaryFill }
                           : cell.isToday
                             ? {
                                 backgroundColor: colors.primarySurface,
@@ -427,11 +427,11 @@ export function TimePickerField({
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
 
             <View style={styles.sheetHeader}>
-              <Text numberOfLines={1} style={[Typography.cardTitle24, styles.sheetTitle, { color: colors.text }]}>
+              <Text numberOfLines={1} style={[Typography.cardTitle, styles.sheetTitle, { color: colors.text }]}>
                 {title}
               </Text>
               <View style={[styles.liveTimeBadge, { backgroundColor: colors.primarySurface }]}>
-                <Text style={[Typography.time20, { color: colors.primary }]}>{draftTime}</Text>
+                <Text style={[Typography.timeLabel, { color: colors.primary }]}>{draftTime}</Text>
               </View>
               <Pressable
                 onPress={() => setOpen(false)}
@@ -464,7 +464,7 @@ export function TimePickerField({
                       style={({ pressed }) => [
                         styles.presetChip,
                         {
-                          backgroundColor: selected ? colors.primary : colors.primarySurface,
+                          backgroundColor: selected ? colors.primaryFill : colors.primarySurface,
                         },
                         pressed && styles.pressed,
                       ]}>
@@ -501,7 +501,7 @@ export function TimePickerField({
                         onPress={() => setDraftHour(hour)}
                         style={({ pressed }) => [
                           styles.wheelItem,
-                          selected && { backgroundColor: colors.primary },
+                          selected && { backgroundColor: colors.primaryFill },
                           pressed && !selected && styles.pressed,
                         ]}>
                         <Text
@@ -535,7 +535,7 @@ export function TimePickerField({
                         onPress={() => setDraftMinute(minute)}
                         style={({ pressed }) => [
                           styles.wheelItem,
-                          selected && { backgroundColor: colors.primary },
+                          selected && { backgroundColor: colors.primaryFill },
                           pressed && !selected && styles.pressed,
                         ]}>
                         <Text

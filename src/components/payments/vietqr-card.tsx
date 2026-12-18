@@ -41,6 +41,8 @@ export function VietQRCard({
 }: VietQRCardProps) {
   const colors = useTheme();
   const [zoomVisible, setZoomVisible] = useState(false);
+  const cleanAccountNumber = accountNumber?.trim() || null;
+  const cleanTransferMemo = transferMemo?.trim() || null;
 
   return (
     <>
@@ -48,7 +50,11 @@ export function VietQRCard({
         style={[
           styles.card,
           Elevation.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          { backgroundColor: colors.surface },
+          colors.surface !== Palette.white && {
+            borderWidth: BorderWidth.hairline,
+            borderColor: colors.border,
+          },
         ]}>
         {isFallbackStaticQr ? (
           <View style={[styles.fallbackChip, { backgroundColor: colors.warningBackground }]}>
@@ -84,9 +90,6 @@ export function VietQRCard({
                   style={styles.qrImage}
                   contentFit="contain"
                 />
-                <View style={styles.zoomHint}>
-                  <Ionicons name="expand-outline" size={12} color={Palette.navy} />
-                </View>
               </Pressable>
             ) : (
               <Pressable
@@ -113,33 +116,42 @@ export function VietQRCard({
               </Text>
             ) : null}
 
-            {accountNumber ? (
-              <Pressable
-                onPress={onCopyAccount}
-                disabled={!onCopyAccount}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel="Sao chép số tài khoản"
-                style={({ pressed }) => [styles.accountRow, pressed && styles.pressed]}>
-                <Text
-                  numberOfLines={1}
-                  style={[Typography.metaStrong13, styles.accountNumText, { color: colors.text }]}>
-                  {formatBankAccountNumber(accountNumber)}
-                </Text>
-                <View style={styles.copyInline}>
-                  <Ionicons
-                    name={copiedField === 'account' ? 'checkmark-circle' : 'copy-outline'}
-                    size={15}
-                    color={copiedField === 'account' ? colors.success : colors.primary}
-                  />
-                  {copiedField === 'account' ? (
-                    <Text style={[Typography.headerSub11, { color: colors.success }]}>Đã chép</Text>
-                  ) : null}
+            {cleanAccountNumber ? (
+              onCopyAccount ? (
+                <Pressable
+                  onPress={onCopyAccount}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="Sao chép số tài khoản"
+                  style={({ pressed }) => [styles.accountRow, pressed && styles.pressed]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[Typography.small12, styles.accountNumText, { color: colors.textSecondary }]}>
+                    {formatBankAccountNumber(cleanAccountNumber)}
+                  </Text>
+                  <View style={styles.copyInline}>
+                    <Ionicons
+                      name={copiedField === 'account' ? 'checkmark-circle' : 'copy-outline'}
+                      size={14}
+                      color={copiedField === 'account' ? colors.success : colors.primary}
+                    />
+                    {copiedField === 'account' ? (
+                      <Text style={[Typography.headerSub11, { color: colors.success }]}>Đã chép</Text>
+                    ) : null}
+                  </View>
+                </Pressable>
+              ) : (
+                <View style={styles.accountRow}>
+                  <Text
+                    numberOfLines={1}
+                    style={[Typography.small12, styles.accountNumText, { color: colors.textSecondary }]}>
+                    {formatBankAccountNumber(cleanAccountNumber)}
+                  </Text>
                 </View>
-              </Pressable>
+              )
             ) : null}
 
-            {transferMemo ? (
+            {cleanTransferMemo ? (
               <Pressable
                 onPress={onCopyMemo}
                 disabled={!onCopyMemo}
@@ -153,11 +165,11 @@ export function VietQRCard({
                 <Text
                   numberOfLines={2}
                   style={[Typography.chip12, styles.memoText, { color: colors.primary }]}>
-                  {transferMemo}
+                  {cleanTransferMemo}
                 </Text>
                 <Ionicons
                   name={copiedField === 'memo' ? 'checkmark-circle' : 'copy-outline'}
-                  size={15}
+                  size={14}
                   color={copiedField === 'memo' ? colors.success : colors.primary}
                   style={styles.memoIcon}
                 />
@@ -187,15 +199,15 @@ export function VietQRCard({
             <Text style={[Typography.title14, styles.zoomTitle, { color: Palette.navy }]}>
               {accountName}
             </Text>
-            {accountNumber ? (
+            {cleanAccountNumber ? (
               <Text style={[Typography.meta13, { color: Palette.ink2 }]}>
                 {bankLabel ? `${bankLabel} · ` : ''}
-                {formatBankAccountNumber(accountNumber)}
+                {formatBankAccountNumber(cleanAccountNumber)}
               </Text>
             ) : null}
-            {transferMemo ? (
+            {cleanTransferMemo ? (
               <Text style={[Typography.chip12, styles.zoomMemo, { color: Palette.blue }]}>
-                ND: {transferMemo}
+                ND: {cleanTransferMemo}
               </Text>
             ) : null}
             <AuthButton
@@ -214,7 +226,6 @@ export function VietQRCard({
 const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.xl,
-    borderWidth: BorderWidth.hairline,
     padding: Spacing.lg,
     gap: Spacing.md,
   },
@@ -233,32 +244,22 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   qrFrame: {
-    width: 130,
-    height: 130,
+    width: 132,
+    height: 132,
     borderRadius: Radius.card,
     borderWidth: BorderWidth.default,
-    padding: 6,
+    padding: 6.5,
     flexShrink: 0,
     overflow: 'hidden',
   },
   qrTouchable: {
     flex: 1,
-    position: 'relative',
-  },
-  qrImage: {
-    width: '100%',
-    height: '100%',
-  },
-  zoomHint: {
-    position: 'absolute',
-    right: 2,
-    bottom: 2,
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  qrImage: {
+    width: 116,
+    height: 116,
   },
   qrPlaceholder: {
     flex: 1,
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
   accountCol: {
     flex: 1,
     minWidth: 0,
-    gap: 5,
+    gap: 2,
   },
   accountRow: {
     flexDirection: 'row',
@@ -290,10 +291,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
     borderRadius: Radius.md,
-    marginTop: 2,
+    marginTop: 4,
   },
   memoText: {
     flex: 1,

@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { ActivityIndicator, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
 
+import { FeedbackPressable } from '@/components/ui/feedback-pressable';
 import { BorderWidth, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -30,23 +31,23 @@ export function AuthButton({
   const isPrimary = variant === 'primary';
 
   return (
-    <Pressable
+    <FeedbackPressable
       testID={testID}
       onPress={onPress}
       disabled={isDisabled}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         isPrimary
-          ? { backgroundColor: colors.primary }
+          ? { backgroundColor: colors.primaryFill }
           : {
               backgroundColor: colors.surface,
               borderWidth: BorderWidth.default,
               borderColor: colors.border,
             },
         isDisabled && styles.disabled,
-        pressed && !isDisabled && styles.pressed,
         style,
       ]}>
       {loading ? (
@@ -59,7 +60,7 @@ export function AuthButton({
         ]}>
         {label}
       </Text>
-    </Pressable>
+    </FeedbackPressable>
   );
 }
 
@@ -76,8 +77,5 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.55,
-  },
-  pressed: {
-    opacity: 0.88,
   },
 });

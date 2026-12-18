@@ -39,12 +39,17 @@ export const notificationService = {
   getConfig: () =>
     apiClient.get<PushConfigResponse>(API_ENDPOINTS.notifications.config, { auth: false }),
 
-  registerSubscription: (body: RegisterPushSubscriptionBody) =>
+  registerSubscription: (body: RegisterPushSubscriptionBody, signal?: AbortSignal) =>
     apiClient.post<{ message: string; subscription: PushSubscriptionSummary }>(
       API_ENDPOINTS.notifications.subscriptions,
       body,
+      { signal, skipRefresh: true },
     ),
 
-  unregisterSubscription: (body: UnregisterPushSubscriptionBody) =>
-    apiClient.delete<MessageResponse>(API_ENDPOINTS.notifications.subscriptions, { body }),
+  unregisterSubscription: (body: UnregisterPushSubscriptionBody, signal?: AbortSignal) =>
+    apiClient.delete<MessageResponse>(API_ENDPOINTS.notifications.subscriptions, {
+      body,
+      signal,
+      skipRefresh: true,
+    }),
 };

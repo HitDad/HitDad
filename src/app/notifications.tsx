@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AuthAlert, AuthButton, AuthHeader } from '@/components/auth';
+import { AuthButton, AuthHeader } from '@/components/auth';
+import { AlertPopupModal, type AlertPopupVariant } from '@/components/modals';
 import { NotificationRow } from '@/components/notifications';
 import { BorderWidth, MaxContentWidth, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,6 +24,14 @@ import type { NotificationItem, PaginationMeta } from '@/types';
 import { getNotificationDateGroup } from '@/utils/format';
 
 const PAGE_LIMIT = 20;
+
+type NotificationAlertState = {
+  variant: AlertPopupVariant;
+  title: string;
+  message: string;
+  retryLabel?: string;
+  onRetry?: () => void;
+};
 
 export default function NotificationsScreen() {
   const colors = useTheme();
@@ -36,10 +45,35 @@ export default function NotificationsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(null);
+  const [alertPopup, setAlertPopup] = useState<NotificationAlertState | null>(null);
+
+  const isMountedRef = useRef(true);
+  const fetchVersionRef = useRef(0);
+  const fetchNotificationsRef = useRef<
+    (
+      page?: number,
+      append?: boolean,
+      isRefresh?: boolean,
+      options?: { silentError?: boolean },
+    ) => Promise<void>
+  >(async () => undefined);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const fetchNotifications = useCallback(
-    async (page = 1, append = false, isRefresh = false) => {
+    async (
+      page = 1,
+      append = false,
+      isRefresh = false,
+      options?: { silentError?: boolean },
+    ) => {
+      const version = ++fetchVersionRef.current;
       if (isRefresh) setRefreshing(true);
       if (append) setLoadingMore(true);
 
@@ -49,24 +83,52 @@ export default function NotificationsScreen() {
           limit: PAGE_LIMIT,
           unreadOnly: unreadOnly || undefined,
         });
+        if (!isMountedRef.current || fetchVersionRef.current !== version) return;
         setNotifications((prev) => (append ? [...prev, ...res.notifications] : res.notifications));
         setUnreadCount(res.unreadCount);
         setPagination(res.pagination);
-        setErrorMessage(null);
+        setLoadErrorMessage(null);
+        if (!options?.silentError) {
+          setAlertPopup((prev) => (prev?.variant === 'error' ? null : prev));
+        }
       } catch (error) {
-        if (error instanceof ApiClientError) {
-          setErrorMessage(error.message);
-        } else {
-          setErrorMessage('Không thể tải thông báo. Vui lòng thử lại.');
+        if (!isMountedRef.current || fetchVersionRef.current !== version) return;
+        const msg =
+          error instanceof ApiClientError
+            ? error.message
+            : 'Không thể tải thông báo. Vui lòng thử lại.';
+        if (!append) {
+          setLoadErrorMessage(msg);
+        }
+        if (!options?.silentError) {
+          setAlertPopup({
+            variant: 'error',
+            title: 'Không thể tải thông báo',
+            message: msg,
+            retryLabel: 'Thử lại',
+            onRetry: () => {
+              setAlertPopup(null);
+              if (!append && !isRefresh) {
+                setLoading(true);
+              }
+              void fetchNotificationsRef.current(page, append, isRefresh);
+            },
+          });
         }
       } finally {
-        setLoading(false);
-        setRefreshing(false);
-        setLoadingMore(false);
+        if (isMountedRef.current && fetchVersionRef.current === version) {
+          setLoading(false);
+          setRefreshing(false);
+          setLoadingMore(false);
+        }
       }
     },
     [unreadOnly],
   );
+
+  useEffect(() => {
+    fetchNotificationsRef.current = fetchNotifications;
+  }, [fetchNotifications]);
 
   useFocusEffect(
     useCallback(() => {
@@ -121,8 +183,22 @@ export default function NotificationsScreen() {
     }
     try {
       await notificationService.remove(item.id);
-    } catch {
-      void fetchNotifications(1, false, false);
+    } catch (error) {
+      void fetchNotifications(1, false, false, { silentError: true });
+      if (!isMountedRef.current) return;
+      setAlertPopup({
+        variant: 'error',
+        title: 'Không thể xóa thông báo',
+        message:
+          error instanceof ApiClientError
+            ? error.message
+            : 'Không thể xóa thông báo lúc này. Vui lòng thử lại.',
+        retryLabel: 'Thử lại',
+        onRetry: () => {
+          setAlertPopup(null);
+          void handleDeleteNotification(item);
+        },
+      });
     }
   };
 
@@ -131,16 +207,30 @@ export default function NotificationsScreen() {
     setMarkingAll(true);
     try {
       await notificationService.readAll();
+      if (!isMountedRef.current) return;
       setNotifications((prev) =>
         unreadOnly ? [] : prev.map((item) => ({ ...item, isRead: true })),
       );
       setUnreadCount(0);
     } catch (error) {
-      if (error instanceof ApiClientError) {
-        setErrorMessage(error.message);
-      }
+      if (!isMountedRef.current) return;
+      setAlertPopup({
+        variant: 'error',
+        title: 'Không thể đánh dấu đã đọc',
+        message:
+          error instanceof ApiClientError
+            ? error.message
+            : 'Không thể đánh dấu tất cả đã đọc. Vui lòng thử lại.',
+        retryLabel: 'Thử lại',
+        onRetry: () => {
+          setAlertPopup(null);
+          void handleReadAll();
+        },
+      });
     } finally {
-      setMarkingAll(false);
+      if (isMountedRef.current) {
+        setMarkingAll(false);
+      }
     }
   };
 
@@ -217,12 +307,6 @@ export default function NotificationsScreen() {
         </View>
       </View>
 
-      {errorMessage ? (
-        <View style={styles.errorWrap}>
-          <AuthAlert title="Không thể tải thông báo" message={errorMessage} />
-        </View>
-      ) : null}
-
       {loading ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator size="large" color={colors.primary} />
@@ -264,11 +348,23 @@ export default function NotificationsScreen() {
                   styles.emptyCard,
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}>
-                <View style={[styles.emptyIconBadge, { backgroundColor: colors.primarySurface }]}>
-                  <Ionicons name="notifications-outline" size={28} color={colors.primary} />
+                <View
+                  style={[
+                    styles.emptyIconBadge,
+                    {
+                      backgroundColor: loadErrorMessage
+                        ? colors.dangerBackground
+                        : colors.primarySurface,
+                    },
+                  ]}>
+                  <Ionicons
+                    name={loadErrorMessage ? 'alert-circle-outline' : 'notifications-outline'}
+                    size={28}
+                    color={loadErrorMessage ? colors.danger : colors.primary}
+                  />
                 </View>
                 <Text style={[Typography.section15, { color: colors.text }]}>
-                  Chưa có thông báo mới
+                  {loadErrorMessage ? 'Không thể tải thông báo' : 'Chưa có thông báo mới'}
                 </Text>
                 <Text
                   style={[
@@ -276,9 +372,20 @@ export default function NotificationsScreen() {
                     styles.emptyBody,
                     { color: colors.textSecondary },
                   ]}>
-                  Khi chủ kèo mở vote lịch đá mới, công bố đội hình hoặc nhắc thanh toán VietQR,
-                  thông báo sẽ xuất hiện tại đây.
+                  {loadErrorMessage ??
+                    'Khi chủ kèo mở vote lịch đá mới, công bố đội hình hoặc nhắc thanh toán VietQR, thông báo sẽ xuất hiện tại đây.'}
                 </Text>
+                {loadErrorMessage ? (
+                  <AuthButton
+                    label="Thử lại"
+                    onPress={() => {
+                      setAlertPopup(null);
+                      setLoading(true);
+                      void fetchNotifications(1, false, false);
+                    }}
+                    style={styles.retryEmptyBtn}
+                  />
+                ) : null}
               </View>
             </View>
           }
@@ -304,6 +411,17 @@ export default function NotificationsScreen() {
           ]}
         />
       )}
+
+      <AlertPopupModal
+        testID="notifications-alert-modal"
+        visible={Boolean(alertPopup)}
+        variant={alertPopup?.variant ?? 'error'}
+        title={alertPopup?.title ?? ''}
+        message={alertPopup?.message}
+        onClose={() => setAlertPopup(null)}
+        retryLabel={alertPopup?.retryLabel}
+        onRetry={alertPopup?.onRetry}
+      />
     </View>
   );
 }
@@ -335,13 +453,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: Radius.pill,
     borderWidth: BorderWidth.default,
-  },
-  errorWrap: {
-    paddingHorizontal: Spacing.screen,
-    paddingTop: Spacing.md,
-    maxWidth: MaxContentWidth + Spacing.screen * 2,
-    width: '100%',
-    alignSelf: 'center',
   },
   loadingBox: {
     flex: 1,
@@ -381,6 +492,10 @@ const styles = StyleSheet.create({
   },
   emptyBody: {
     textAlign: 'center',
+  },
+  retryEmptyBtn: {
+    alignSelf: 'stretch',
+    marginTop: Spacing.xs,
   },
   footerLoadMore: {
     padding: Spacing.screen,

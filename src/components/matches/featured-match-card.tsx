@@ -10,15 +10,52 @@ import {
   formatTimeRange,
   getSessionStatusMeta,
 } from '@/utils/format';
-import { extractTimeSlotIdsFromVote } from '@/utils/sessions';
 
 export interface FeaturedMatchCardProps {
   session: SessionDetail;
   currentUserId?: string;
   contextBadge?: string;
   quickJoining?: boolean;
+  cancellingJoin?: boolean;
   onPress: () => void;
   onQuickJoin?: () => void;
+  onCancelJoin?: () => void;
+}
+
+export function EmptyFeaturedMatchCard({ isAdmin }: { isAdmin: boolean }) {
+  const colors = useTheme();
+
+  return (
+    <View
+      testID="home-empty-upcoming"
+      style={[
+        styles.card,
+        styles.emptyCard,
+        Elevation.card,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}>
+      <View style={styles.topRow}>
+        <View
+          style={[
+            styles.dateBlock,
+            styles.emptyDateBlock,
+            { backgroundColor: colors.primarySurface },
+          ]}>
+          <Ionicons name="calendar-outline" size={24} color={colors.primary} />
+        </View>
+        <View style={styles.infoCol}>
+          <Text style={[Typography.cardTitle, { color: colors.text }]}>
+            Chưa có kèo đá sắp tới
+          </Text>
+          <Text style={[Typography.meta13, { color: colors.textSecondary }]}>
+            {isAdmin
+              ? 'Tạo trận đấu mới để anh em CLB bắt đầu bình chọn khung giờ.'
+              : 'Khi ban cán sự mở kèo mới, thông tin trận đấu sẽ hiển thị tại đây.'}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
 }
 
 /**
@@ -29,8 +66,10 @@ export function FeaturedMatchCard({
   currentUserId,
   contextBadge,
   quickJoining = false,
+  cancellingJoin = false,
   onPress,
   onQuickJoin,
+  onCancelJoin,
 }: FeaturedMatchCardProps) {
   const colors = useTheme();
   const dateParts = formatSessionDateParts(session.playDate);
@@ -46,12 +85,6 @@ export function FeaturedMatchCard({
   const myVote = currentUserId
     ? session.votes?.find((v) => v.userId === currentUserId)
     : undefined;
-
-  const selectedSlotIds = extractTimeSlotIdsFromVote(myVote);
-  const matchedSlot = session.timeSlots?.find((slot) => selectedSlotIds.includes(slot.id));
-  const voteDisplayTime = matchedSlot
-    ? formatTimeRange(matchedSlot.startTime, matchedSlot.endTime)
-    : formatTimeRange(session.startTime, session.endTime);
 
   const canQuickVote =
     !session.isVoteLocked && (session.status === 'VOTING' || session.status === 'CONFIRMED');
@@ -83,10 +116,10 @@ export function FeaturedMatchCard({
           <Text numberOfLines={1} style={[Typography.caption11, { color: colors.primary }]}>
             {dateParts.dayOfWeekShort}
           </Text>
-          <Text numberOfLines={1} style={[Typography.date36, { color: colors.primary }]}>
+          <Text numberOfLines={1} style={[Typography.dateTile, { color: colors.primary }]}>
             {dateParts.dayNumber}
           </Text>
-          <Text numberOfLines={1} style={[Typography.caption11, { color: colors.textSecondary }]}>
+          <Text numberOfLines={1} style={[Typography.caption11, { color: colors.primary }]}>
             {dateParts.monthLabel}
           </Text>
         </View>
@@ -105,17 +138,9 @@ export function FeaturedMatchCard({
                 {statusMeta.label}
               </Text>
             </View>
-            {session.isVoteLocked ? (
-              <View style={[styles.chip, { backgroundColor: colors.surfaceMuted }]}>
-                <Ionicons name="lock-closed" size={11} color={colors.textSecondary} />
-                <Text numberOfLines={1} style={[Typography.chip12, { color: colors.textSecondary }]}>
-                  Đã khoá
-                </Text>
-              </View>
-            ) : null}
           </View>
 
-          <Text style={[Typography.cardTitle24, { color: colors.text }]} numberOfLines={2}>
+          <Text style={[Typography.cardTitle, { color: colors.text }]} numberOfLines={2}>
             {session.title}
           </Text>
 
@@ -141,10 +166,14 @@ export function FeaturedMatchCard({
 
       <View style={styles.slotsSection}>
         <View style={styles.labelRow}>
-          <Text style={[Typography.metaStrong13, { color: colors.text }]}>
+          <Text style={[Typography.meta13, { color: colors.text }]}>
             {joinCount}/{session.maxPlayers} người
           </Text>
-          <Text style={[Typography.small12, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              Typography.metaStrong13,
+              { color: remaining > 0 ? colors.primary : colors.textSecondary },
+            ]}>
             {remaining > 0 ? `Còn ${remaining} chỗ` : 'Đủ quân số'}
           </Text>
         </View>
@@ -165,22 +194,47 @@ export function FeaturedMatchCard({
         ) : null}
       </View>
 
-      {myVote?.status === 'JOIN' ? (
-        <View style={[styles.statusBanner, { backgroundColor: colors.primarySurface }]}>
-          <View style={styles.bannerLeft}>
-            <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
-            <Text
-              style={[Typography.metaStrong13, styles.bannerText, { color: colors.primary }]}
-              numberOfLines={2}>
-              {session.isVoteLocked
-                ? 'Đã tham gia, trận đã chốt'
-                : `Đã tham gia, vote ${voteDisplayTime}`}
-            </Text>
-          </View>
-          <Text style={[Typography.metaStrong13, styles.bannerAction, { color: colors.primary }]}>
-            Chi tiết
+      {session.isVoteLocked ? (
+        <View
+          testID="featured-match-locked-button"
+          style={[
+            styles.lockedButton,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}>
+          <Text
+            numberOfLines={2}
+            style={[Typography.button15, styles.lockedButtonLabel, { color: colors.text }]}>
+            {myVote?.status === 'JOIN' ? 'Đã tham gia, trận đã chốt' : 'Trận đã chốt'}
           </Text>
         </View>
+      ) : myVote?.status === 'JOIN' ? (
+        <Pressable
+          testID="featured-match-cancel-join-button"
+          onPress={(e) => {
+            e.stopPropagation();
+            if (onCancelJoin) {
+              onCancelJoin();
+            } else {
+              onPress();
+            }
+          }}
+          disabled={cancellingJoin}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.cancelButton,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+            cancellingJoin && styles.ctaDisabled,
+            pressed && !cancellingJoin && styles.ctaPressed,
+          ]}>
+          {cancellingJoin ? <ActivityIndicator size="small" color={colors.text} /> : null}
+          <Text style={[Typography.button15, { color: colors.text }]}>Hủy tham gia</Text>
+        </Pressable>
       ) : myVote?.status === 'DECLINE' ? (
         <View style={[styles.statusBanner, { backgroundColor: colors.surfaceMuted }]}>
           <View style={styles.bannerLeft}>
@@ -205,7 +259,7 @@ export function FeaturedMatchCard({
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.ctaButton,
-            { backgroundColor: colors.primary },
+            { backgroundColor: colors.primaryFill },
             quickJoining && styles.ctaDisabled,
             pressed && !quickJoining && styles.ctaPressed,
           ]}>
@@ -238,6 +292,10 @@ const styles = StyleSheet.create({
   cardPressed: {
     opacity: 0.94,
   },
+  emptyCard: {
+    minHeight: 168,
+    justifyContent: 'center',
+  },
   topRow: {
     flexDirection: 'row',
     gap: 14,
@@ -252,10 +310,14 @@ const styles = StyleSheet.create({
     gap: 2,
     flexShrink: 0,
   },
+  emptyDateBlock: {
+    minHeight: 64,
+    justifyContent: 'center',
+  },
   infoCol: {
     flex: 1,
     minWidth: 0,
-    gap: 6,
+    gap: 4,
   },
   chipRow: {
     flexDirection: 'row',
@@ -324,12 +386,34 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   ctaButton: {
-    height: 48,
+    height: 50,
     borderRadius: Radius.card,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: Spacing.sm,
+  },
+  cancelButton: {
+    height: 50,
+    borderRadius: Radius.card,
+    borderWidth: BorderWidth.default,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  lockedButton: {
+    minHeight: 50,
+    borderRadius: Radius.card,
+    borderWidth: BorderWidth.hairline,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 12,
+    opacity: 0.5,
+  },
+  lockedButtonLabel: {
+    textAlign: 'center',
   },
   ctaDisabled: {
     opacity: 0.6,

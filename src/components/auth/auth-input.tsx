@@ -71,6 +71,7 @@ export function AuthInput({
       <View
         style={[
           styles.inputBox,
+          inputProps.multiline && styles.multilineInputBox,
           {
             backgroundColor: colors.surface,
             borderColor,
@@ -81,6 +82,7 @@ export function AuthInput({
           {...inputProps}
           secureTextEntry={Boolean(secureTextEntry && !isPasswordVisible)}
           placeholderTextColor={colors.textSecondary}
+          textAlignVertical={inputProps.multiline ? 'top' : inputProps.textAlignVertical}
           onFocus={(e) => {
             setIsFocused(true);
             onFocus?.(e);
@@ -89,7 +91,12 @@ export function AuthInput({
             setIsFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, Typography.body14, { color: colors.text }]}
+          style={[
+            styles.input,
+            inputProps.multiline && styles.multilineInput,
+            Typography.body14,
+            { color: colors.text },
+          ]}
         />
 
         {secureTextEntry ? (
@@ -136,9 +143,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
   },
+  multilineInputBox: {
+    height: undefined,
+    minHeight: 92,
+    paddingVertical: Spacing.sm,
+    alignItems: 'flex-start',
+  },
   input: {
     flex: 1,
     paddingVertical: 0,
+  },
+  multilineInput: {
+    minHeight: 72,
   },
   pressed: {
     opacity: 0.7,

@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BorderWidth, MaxContentWidth, Radius, Spacing, Typography } from '@/constants/theme';
+import { BorderWidth, MaxContentWidth, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -34,8 +34,9 @@ const TAB_CONFIG: Record<string, TabMeta> = {
 };
 
 /**
- * Custom 3-tab bottom navigation bar replicating Figma `Bottom nav` (`#1:369`, `EL-b76f4833`)
- * with active sky pill indicator.
+ * Custom 3-tab bottom navigation bar replicating Figma `Bottom nav` (`#1:245`, instance `#1:369`)
+ * with active sky pill indicator. Uses a keyed active backdrop inside an overflow-clipped capsule
+ * so Android Fabric never drops pill corner radii during rapid tab switches or press-and-hold.
  */
 export function HitDadTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const colors = useTheme();
@@ -74,31 +75,46 @@ export function HitDadTabBar({ state, emitter, navigateToTab }: TabBarProps) {
           return (
             <Pressable
               key={route.key}
+              testID={`bottom-tab-${route.name}`}
               onPress={handlePress}
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
+              hitSlop={4}
               accessibilityRole="tab"
               accessibilityState={{ selected: isFocused }}
               accessibilityLabel={meta.label}
-              style={({ pressed }) => [styles.tabItem, pressed && styles.pressed]}>
-              <View
-                style={[
-                  styles.pill,
-                  isFocused && { backgroundColor: colors.primarySurface },
-                ]}>
-                <Ionicons
-                  name={isFocused ? meta.activeIcon : meta.inactiveIcon}
-                  size={20}
-                  color={isFocused ? colors.primary : colors.textSecondary}
-                />
-              </View>
-              <Text
-                numberOfLines={1}
-                style={[
-                  Typography.nav11,
-                  { color: isFocused ? colors.primary : colors.textSecondary },
-                ]}>
-                {meta.label}
-              </Text>
+              style={styles.tabItem}>
+              {({ pressed }) => (
+                <>
+                  <View style={styles.pill} collapsable={false}>
+                    {isFocused ? (
+                      <View
+                        key={`${route.key}-pill-active`}
+                        pointerEvents="none"
+                        collapsable={false}
+                        style={[
+                          styles.pillActiveBg,
+                          { backgroundColor: colors.primarySurface },
+                        ]}
+                      />
+                    ) : null}
+                    <Ionicons
+                      name={isFocused ? meta.activeIcon : meta.inactiveIcon}
+                      size={20}
+                      color={isFocused ? colors.primary : colors.textSecondary}
+                      style={pressed && !isFocused ? styles.pressed : undefined}
+                    />
+                  </View>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      isFocused ? Typography.caption11 : Typography.nav11,
+                      { color: isFocused ? colors.primary : colors.textSecondary },
+                      pressed && !isFocused ? styles.pressed : undefined,
+                    ]}>
+                    {meta.label}
+                  </Text>
+                </>
+              )}
             </Pressable>
           );
         })}
@@ -107,33 +123,44 @@ export function HitDadTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   );
 }
 
+const PILL_HEIGHT = 30;
+const PILL_RADIUS = PILL_HEIGHT / 2;
+
 const styles = StyleSheet.create({
   outer: {
     borderTopWidth: BorderWidth.hairline,
     paddingTop: 10,
-    paddingHorizontal: Spacing.screen,
+    paddingHorizontal: 25,
   },
   inner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
   tabItem: {
-    flex: 1,
+    width: 80,
+    maxWidth: '33%',
     alignItems: 'center',
-    gap: 3,
+    gap: 4,
   },
   pill: {
-    paddingHorizontal: 18,
-    paddingVertical: 4,
-    borderRadius: Radius.pill,
+    position: 'relative',
+    width: 56,
+    height: PILL_HEIGHT,
+    borderRadius: PILL_RADIUS,
+    overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  pillActiveBg: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: PILL_RADIUS,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.72,
   },
 });

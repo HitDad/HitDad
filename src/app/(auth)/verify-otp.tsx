@@ -15,7 +15,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiClientError } from '@/services/api';
 import { authService } from '@/services/auth';
-import type { AuthUser } from '@/types';
+import type { AuthTokens, AuthUser } from '@/types';
 
 const RESEND_SECONDS = 60;
 
@@ -28,6 +28,7 @@ interface AlertState {
 interface RegisterSuccessState {
   message: string;
   user: AuthUser;
+  tokens?: AuthTokens;
 }
 
 function formatCountdown(seconds: number): string {
@@ -44,6 +45,7 @@ export default function VerifyOtpScreen() {
   const {
     pendingRegistration,
     pendingPasswordReset,
+    completeSession,
     setPendingRegistration,
     setPendingPasswordReset,
   } = useAuth();
@@ -71,19 +73,27 @@ export default function VerifyOtpScreen() {
   }, [secondsLeft, registerSuccess]);
 
   if (registerSuccess) {
+    const enterGuestApp = () => {
+      if (registerSuccess.tokens) {
+        void completeSession(registerSuccess.user, registerSuccess.tokens);
+      } else {
+        router.replace('/(tabs)');
+      }
+    };
+
     return (
       <AuthScreenShell
         header={{
           variant: 'back',
-          backLabel: 'Đăng nhập',
-          onBack: () => router.replace('/(auth)/login'),
+          backLabel: 'Vào ứng dụng',
+          onBack: enterGuestApp,
           title: 'HOÀN TẤT ĐĂNG KÝ',
-          subtitle: 'Đơn gia nhập CLB đang chờ quản trị viên phê duyệt',
+          subtitle: 'Tài khoản đang ở vai trò Khách (chỉ xem) chờ Admin duyệt',
         }}
         footer={
           <AuthButton
-            label="TRỞ VỀ ĐĂNG NHẬP"
-            onPress={() => router.replace('/(auth)/login')}
+            label="VÀO ỨNG DỤNG (CHẾ ĐỘ KHÁCH)"
+            onPress={enterGuestApp}
           />
         }>
         <View
@@ -98,7 +108,7 @@ export default function VerifyOtpScreen() {
             </View>
             <View style={styles.successTitleGroup}>
               <Text style={[Typography.section15, { color: colors.text }]}>
-                Đã gửi đơn gia nhập CLB
+                Đã tạo tài khoản Khách
               </Text>
               <Text style={[Typography.small12, { color: colors.textSecondary }]}>
                 {registerSuccess.message}
@@ -128,9 +138,11 @@ export default function VerifyOtpScreen() {
               </Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={[Typography.small12, { color: colors.textSecondary }]}>Trạng thái</Text>
+              <Text style={[Typography.small12, { color: colors.textSecondary }]}>Vai trò hiện tại</Text>
               <View style={[styles.chip, { backgroundColor: colors.warningBackground }]}>
-                <Text style={[Typography.chip12, { color: colors.warning }]}>Chờ Admin duyệt</Text>
+                <Text style={[Typography.chip12, { color: colors.warning }]}>
+                  Khách · Chờ Admin duyệt
+                </Text>
               </View>
             </View>
           </View>
@@ -196,10 +208,16 @@ export default function VerifyOtpScreen() {
           verificationToken: verified.verificationToken,
         });
 
+        const tokens =
+          registered.accessToken && registered.refreshToken
+            ? { accessToken: registered.accessToken, refreshToken: registered.refreshToken }
+            : undefined;
+
         setPendingRegistration(null);
         setRegisterSuccess({
           message: registered.message,
           user: registered.user,
+          tokens,
         });
       } else {
         if (!pendingPasswordReset) {

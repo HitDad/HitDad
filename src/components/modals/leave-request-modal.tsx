@@ -13,8 +13,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthAlert, AuthButton } from '@/components/auth';
-import { BorderWidth, MaxContentWidth, Radius, Spacing, Typography } from '@/constants/theme';
+import { BorderWidth, MaxContentWidth, Palette, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+import { PopupPanel } from './popup-panel';
 
 const DECLINE_PRESETS = [
   'Bận học / thi',
@@ -64,7 +66,7 @@ export function LeaveRequestModal({
   onConfirm,
 }: LeaveRequestModalProps) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       {visible ? (
         <LeaveRequestSheetContent
           mode={mode}
@@ -139,7 +141,9 @@ function LeaveRequestSheetContent({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <Pressable style={styles.backdrop} onPress={onClose} />
 
-      <View
+      <PopupPanel
+        placement="bottom"
+        accessibilityViewIsModal
         style={[
           styles.sheet,
           {
@@ -154,7 +158,7 @@ function LeaveRequestSheetContent({
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.sheetBody}>
           <View style={styles.headerBlock}>
-            <Text style={[Typography.cardTitle24, { color: colors.text }]}>{title}</Text>
+            <Text style={[Typography.cardTitle, { color: colors.text }]}>{title}</Text>
             <Text style={[Typography.small12, { color: colors.textSecondary }]}>{subtitle}</Text>
           </View>
 
@@ -254,7 +258,7 @@ function LeaveRequestSheetContent({
             />
           </View>
         </ScrollView>
-      </View>
+      </PopupPanel>
     </KeyboardAvoidingView>
   );
 }
@@ -266,7 +270,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(10, 42, 107, 0.45)',
+    backgroundColor: Palette.sheetScrim,
   },
   sheet: {
     borderTopLeftRadius: Radius.xl,
