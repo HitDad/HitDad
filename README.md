@@ -2,22 +2,79 @@
 
 # CSE HitDad
 
-Bài tập lớn môn **Phát triển ứng dụng cho thiết bị di động (CO3043)** của nhóm **Hiền và nhiều tài**.
+Bài tập lớn môn **Phát triển ứng dụng cho thiết bị di động (CO3043)** của nhóm **L02_Hiền và nhiều tài** (Khoa Khoa học và Kỹ thuật Máy tính — Trường ĐH Bách Khoa, ĐHQG-HCM).
 
-HitDad hướng tới hỗ trợ chủ kèo và thành viên câu lạc bộ bóng đá nội bộ
-phối hợp tổ chức trận đấu: đăng ký tham gia, điểm danh, chia đội và theo dõi
-chi phí/thanh toán. Đây là hướng sản phẩm đang được nghiên cứu; phạm vi MVP
-sẽ được xác định dựa trên bằng chứng và quyết định sản phẩm của nhóm.
+**CSE HitDad** là ứng dụng di động (Expo / React Native) giúp chủ kèo và thành viên câu lạc bộ bóng đá nội bộ phối hợp trọn vẹn vòng đời một trận đấu: **tạo kèo & bình chọn khung giờ → chia đội cân bằng theo Tier/Thủ môn → điểm danh tại sân & khách mời → quyết toán chi phí VietQR/PayOS → thông báo đẩy Android**.
 
 ## Tài liệu và kế hoạch
 
 | Tài nguyên | Nội dung |
 |---|---|
-| [GitHub Wiki](https://github.com/HitDad/HitDad/wiki) | Báo cáo Assignment 1 và mục lục tài liệu sản phẩm |
 | [GitHub Organization](https://github.com/HitDad) | Không gian cộng tác của nhóm |
-| [GitHub Project](https://github.com/orgs/HitDad/projects/1) | Công việc, người phụ trách, trạng thái và tiến độ |
-| [Issues](https://github.com/HitDad/HitDad/issues) | Phân công, checklist bàn giao và trao đổi review |
-| [Milestones](https://github.com/HitDad/HitDad/milestones) | Các mốc hoàn thành công việc |
+| [GitHub Project](https://github.com/orgs/HitDad/projects/1) | Bảng Kanban quản lý công việc, người phụ trách và tiến độ |
+| [Issues](https://github.com/HitDad/HitDad/issues) & [Milestones](https://github.com/HitDad/HitDad/milestones) | Phân công từng giai đoạn (ASS1 → ASS3) và theo dõi lỗi/cải tiến |
+| [GitHub Actions CI](https://github.com/HitDad/HitDad/actions) | Kiểm tra tự động TypeScript (`tsc --noEmit`), ESLint (`expo lint`) và tests |
+| [GitHub Releases (Android APK)](https://github.com/HitDad/HitDad/releases) | Các bản phát hành Android APK cài đặt trực tiếp (API 33+) |
+| [Product Landing Page](https://cse-hitdad.vercel.app) | Trang giới thiệu sản phẩm, hướng dẫn cài APK và kênh phản hồi |
+| [GitHub Wiki](https://github.com/HitDad/HitDad/wiki) | Tài liệu khám phá sản phẩm Assignment 1 & tổng hợp Assignment 2 |
+| [`AI_ASSISTANCE.md`](AI_ASSISTANCE.md) | Khai báo minh bạch mức độ sử dụng AI (`L0–L3`) và đóng góp sinh viên |
+
+## Assignment 3 — Mobile Application Development, Release, and Evaluation
+
+- **Android APK mới nhất (`v1.0.1`, tương thích Android 13 / API Level 33+):**
+  - Tải trực tiếp: [HitDad-v1.0.1.apk](https://github.com/HitDad/HitDad/releases/download/v1.0.1/HitDad-v1.0.1.apk)
+  - Danh sách Releases: [GitHub Releases](https://github.com/HitDad/HitDad/releases) (`v1.0.0`: MVP + Sentry Monitoring + EAS APK; `v1.0.1`: bổ sung Expo Push Notifications FCM V1 & bộ icon HitDad chính thức).
+- **Backend REST API (tái sử dụng hệ thống Backend đã triển khai của web CSE HitDad):**
+  - Base URL: `https://cse-punchdad-api.onrender.com`
+  - Tài liệu OpenAPI v1.2.4: [API Docs](https://cse-punchdad-api.onrender.com/api-docs/)
+- **Product Landing Page (đã cập nhật Ass 3):** [https://cse-hitdad.vercel.app](https://cse-hitdad.vercel.app) (mã nguồn tại [`landing-page/`](landing-page/)).
+- **User Evaluation & Kênh phản hồi:** [Thư mục Drive bằng chứng](https://drive.google.com/drive/folders/1vZfDaqV9r2ZRq3cMLzLaYMY3vzHhEjT-) · [Google Form khảo sát & feedback](https://docs.google.com/forms/d/e/1FAIpQLSeCCaosVZFY_lizMRuQ1zkctJn6gMwVbj5V2-dtHNrrNPeiOA/viewform).
+- **Khai báo sử dụng AI (Mục 5.3):** [`AI_ASSISTANCE.md`](AI_ASSISTANCE.md).
+- **Tài liệu điều phối & Báo cáo Overleaf:** [`docs/ass3/task-allocation.md`](docs/ass3/task-allocation.md) · [`docs/ass3/overleaf-report/`](docs/ass3/overleaf-report/).
+
+## Hướng dẫn cài đặt, chạy và build ứng dụng
+
+### 1. Yêu cầu môi trường
+- **Node.js `24`** (xem [`.nvmrc`](.nvmrc))
+- **`pnpm` (`v12`)** — dự án chuẩn hóa trên `pnpm` (`pnpm-lock.yaml`; không tạo `package-lock.json`, `yarn.lock`, hay `bun.lock`).
+
+### 2. Cài đặt & Cấu hình biến môi trường
+```bash
+pnpm install
+```
+
+Tạo tệp `.env.local` ở thư mục gốc (đã được loại khỏi Git trong `.gitignore`, **không commit** thông tin nhạy cảm):
+```env
+# Mặc định trỏ tới Backend đã deploy của CSE HitDad (tuỳ chọn ghi đè)
+EXPO_PUBLIC_API_URL=https://cse-punchdad-api.onrender.com
+
+# Tuỳ chọn cho dev local; cần thiết khi build QA/Production có Sentry
+EXPO_PUBLIC_SENTRY_DSN=<your-sentry-dsn>
+EXPO_PUBLIC_SENTRY_ENVIRONMENT=development
+```
+
+### 3. Chạy phát triển & Kiểm tra chất lượng
+```bash
+pnpm start                 # Khởi chạy Expo Dev Server
+pnpm android               # Mở trên máy ảo / thiết bị Android
+pnpm ios                   # Mở trên iOS Simulator (macOS)
+pnpm web                   # Chạy bản web
+
+pnpm exec tsc --noEmit     # Kiểm tra kiểu TypeScript (strict)
+pnpm lint                  # Kiểm tra ESLint (expo lint)
+pnpm dlx expo-doctor       # Chẩn đoán tương thích gói Expo SDK 58
+```
+*(Khi bộ Automated Tests được thêm vào `package.json`, chạy `pnpm test`; workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) sẽ tự động chạy cả `tsc --noEmit`, `lint` và `test` trên mọi PR/push).*
+
+### 4. Build file Android APK bằng EAS Build
+Cấu hình build nằm trong [`eas.json`](eas.json) (gói `com.tvgb05.HitDad`, `minSdk=24`, `targetSdk=36`, tương thích Android 13 / API Level 33+):
+```bash
+pnpm dlx eas-cli@latest login
+pnpm dlx eas-cli@latest build -p android --profile preview     # Xuất 1 file .apk (Sentry env=qa, 100% traces)
+pnpm dlx eas-cli@latest build -p android --profile production  # Xuất 1 file .apk (Sentry env=production, 10% traces)
+```
+
+> **Lưu ý cài đặt APK trên Android 13+:** Bật *Cài đặt ứng dụng không xác định (Install unknown apps)* cho trình duyệt/trình quản lý tệp và chọn *Vẫn cài đặt (Install anyway)* nếu Google Play Protect hiển thị cảnh báo nguồn ngoài cửa hàng. Lần mở app đầu tiên có thể mất 15–30 giây nếu máy chủ miễn phí trên Render đang khởi động lại (*cold start*).
 
 ## Assignment 2 — Product Design, Prototyping, and Validation
 
@@ -55,16 +112,15 @@ Các phần được liên kết để thể hiện lập luận:
 
 ## Nhóm và phân công
 
-Nhóm gồm 5 thành viên. Tên và GitHub của các thành viên còn thiếu sẽ được
-cập nhật khi hoàn tất phân công và tham gia Organization.
+Nhóm **L02_Hiền và nhiều tài** gồm 5 thành viên:
 
-| Vai trò / Gói | Thành viên | Phụ trách |
-|---|---|---|
-| Nhóm trưởng | Nguyễn Bảo Thiên | Nền tảng GitHub, điều phối, review, tích hợp và nộp bài |
-| A — TV1 | Vũ Đức Thắng | Direction, assumptions, evidence plan, product decisions và traceability |
-| B — TV2 | Nguyễn Tăng Vũ | Pilot evidence, user / market research, findings và limitations |
-| C — TV3 | Phạm Xuân Vũ | Alternatives, mobile rationale và Business Canvas |
-| D — TV4 | Tôn Văn Gia Bảo | Impact–Effort Matrix, MVP, stories, flows và Project Plan |
+| Vai trò / Gói | Thành viên | GitHub | Phụ trách chính (Ass 1 → Ass 3) |
+|---|---|---|---|
+| Nhóm trưởng | Nguyễn Bảo Thiên | `@nbThien0101` | Điều phối GitHub Project, CI/CD, Guest Mode, Landing Page, `AI_ASSISTANCE.md` & tổng hợp báo cáo |
+| A — TV1 | Vũ Đức Thắng | `@vdthang221` | Product Overview/Traceability, Screenshots app thật, Poster A0 PDF & tổng hợp bảng AI |
+| B — TV2 | Nguyễn Tăng Vũ | `@TangVu415` | Nghiên cứu người dùng, tổ chức User Testing thực tế (≥ 5 người ngoài nhóm) & Đánh giá sản phẩm |
+| C — TV3 | Phạm Xuân Vũ | `@Vupiad` | Foundation, API Client v1.2.4, Auth OTP, Matches/Payments, Automated Testing & Backend QA |
+| D — TV4 | Tôn Văn Gia Bảo | `@tvgb05` | Luồng Match/Teams/Attendance/Club, Fix VietQR, Sentry Monitoring, Push Android, EAS APK & Cải tiến |
 
 ## Bằng chứng nghiên cứu và tài liệu hỗ trợ
 
@@ -119,4 +175,4 @@ bình chọn và kết quả.
 
 ## Trạng thái hiện tại
 
-Dự án đã hoàn tất **Assignment 2** (UI/UX Design System, Interactive Prototype 5 luồng trên Figma, kiểm thử Usability Testing P01–P03 với cải tiến Before/After, Behance Product Design Case Study và Product Landing Page công khai tại `https://cse-hitdad.vercel.app`) và đang triển khai ứng dụng di động Expo / React Native cho **Assignment 3**. Tiến độ chi tiết được cập nhật trên GitHub Project và Issues.
+Dự án đã hoàn tất **Assignment 1**, **Assignment 2** và đã phát hành ứng dụng di động **Android APK (`v1.0.0`, `v1.0.1`)** cho **Assignment 3** với đầy đủ luồng MVP, Sentry Monitoring, Expo Push Notifications (FCM V1), GitHub Actions CI và Product Landing Page cập nhật tại `https://cse-hitdad.vercel.app`. Nhóm đang tiến hành đợt kiểm thử người dùng thực ngoài nhóm, hoàn thiện Automated Testing, Poster A0 PDF và báo cáo tổng kết nộp ngày 25/12/2026.
