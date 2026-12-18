@@ -39,13 +39,12 @@ function AuthBrandTopRow({
   return (
     <View style={styles.topRow}>
       <View style={styles.brandRow}>
-        <View style={[styles.crestCircle, { backgroundColor: Palette.white }]}>
-          <Image
-            source={require('@/assets/images/hitdad-crest.png')}
-            style={styles.crestImage}
-            contentFit="contain"
-          />
-        </View>
+        <Image
+          source={require('@/assets/images/hitdad-crest.png')}
+          style={styles.crestImage}
+          contentFit="contain"
+          accessibilityIgnoresInvertColors
+        />
         <View style={styles.brandTextGroup}>
           {titleContent ?? (
             <>
@@ -216,17 +215,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  crestCircle: {
+  crestImage: {
     width: 34,
     height: 34,
-    borderRadius: 17,
-    justifyContent: 'center',
-    alignItems: 'center',
     flexShrink: 0,
-  },
-  crestImage: {
-    width: 26,
-    height: 26,
   },
   brandTextGroup: {
     flex: 1,

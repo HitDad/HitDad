@@ -134,16 +134,6 @@ a {
   flex-shrink: 0;
 }
 
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--hd-blue);
-  display: grid;
-  place-items: center;
-  box-shadow: var(--hd-shadow-sm);
-}
-
 .brand-text {
   display: flex;
   flex-direction: column;

@@ -6,15 +6,15 @@ import {
 } from '@expo-google-fonts/be-vietnam-pro';
 import * as Sentry from '@sentry/react-native';
 import { useFonts } from 'expo-font';
+import { Image } from 'expo-image';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { ActivityIndicator, Platform, StyleSheet, useColorScheme, View } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { useAndroidPush } from '@/hooks/use-android-push';
-import { useTheme } from '@/hooks/use-theme';
 
 const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 const sentryEnvironment = process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT ?? (__DEV__ ? 'development' : 'production');
@@ -43,7 +43,6 @@ export const unstable_settings = {
 
 function RootNavigator() {
   const colorScheme = useColorScheme();
-  const colors = useTheme();
   const reduceMotion = useReducedMotion();
   const { user, isAuthenticated, isClubMember, isAdmin, isHydrating } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
@@ -54,22 +53,34 @@ function RootNavigator() {
   });
 
   const fontsReady = fontsLoaded || Boolean(fontError) || Platform.OS === 'web';
-  useAndroidPush(isClubMember && user ? user.id : null, fontsReady && !isHydrating);
+  const ready = fontsReady && !isHydrating;
+  useAndroidPush(isClubMember && user ? user.id : null, ready);
 
-  if (!fontsReady || isHydrating) {
+  useEffect(() => {
+    if (ready && Platform.OS !== 'web') {
+      SplashScreen.setOptions({ duration: reduceMotion ? 0 : 250, fade: !reduceMotion });
+      SplashScreen.hide();
+    }
+  }, [ready, reduceMotion]);
+
+  if (!ready) {
     if (Platform.OS !== 'web') {
       return null;
     }
     return (
-      <View style={[styles.webLoading, { backgroundColor: colors.canvas }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={styles.webLoading}>
+        <Image
+          source={require('@/assets/images/hitdad-crest.png')}
+          style={styles.webLogo}
+          accessibilityLabel="Đang tải HitDad"
+          contentFit="contain"
+        />
       </View>
     );
   }
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
       <Stack
         screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default' }}>
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
@@ -102,7 +113,12 @@ export default Sentry.wrap(RootLayout);
 const styles = StyleSheet.create({
   webLoading: {
     flex: 1,
+    backgroundColor: '#0B1F3A',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  webLogo: {
+    width: 144,
+    height: 144,
   },
 });
