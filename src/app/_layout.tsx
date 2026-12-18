@@ -13,6 +13,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
+import { useAndroidPush } from '@/hooks/use-android-push';
 import { useTheme } from '@/hooks/use-theme';
 
 const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
@@ -44,7 +45,7 @@ function RootNavigator() {
   const colorScheme = useColorScheme();
   const colors = useTheme();
   const reduceMotion = useReducedMotion();
-  const { isAuthenticated, isClubMember, isAdmin, isHydrating } = useAuth();
+  const { user, isAuthenticated, isClubMember, isAdmin, isHydrating } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_500Medium,
@@ -53,6 +54,7 @@ function RootNavigator() {
   });
 
   const fontsReady = fontsLoaded || Boolean(fontError) || Platform.OS === 'web';
+  useAndroidPush(isClubMember && user ? user.id : null, fontsReady && !isHydrating);
 
   if (!fontsReady || isHydrating) {
     if (Platform.OS !== 'web') {

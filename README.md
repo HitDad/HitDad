@@ -90,6 +90,17 @@ Web demo có trước phục vụ tham khảo và nghiên cứu ban đầu:
 - Chuyển sang Review khi có bản bàn giao; chỉ đánh dấu Done sau khi đã xử lý
   nhận xét và được nhóm trưởng xác nhận.
 
+## Thông báo đẩy trên Android
+
+Khi build từ mã nguồn, tải `google-services.json` cho ứng dụng Android
+`com.tvgb05.HitDad` trong Firebase Console của dự án `hitdad-tvgb05-mobile`.
+Đặt tệp ở thư mục gốc, cạnh `app.json`, trước khi chạy Expo prebuild.
+Expo quản lý khóa gửi FCM V1 của dự án `@tvgb05/HitDad`.
+
+Để kiểm tra trên APK, đăng nhập bằng tài khoản thành viên đã duyệt và cho phép
+thông báo. Dùng cùng tài khoản trên [web HitDad](https://hitdad.vercel.app/profile),
+mở **Thông báo đẩy**, chọn **Làm mới trạng thái** rồi **Gửi thông báo thử nghiệm**.
+
 ## Giám sát trên Sentry
 
 Đặt `EXPO_PUBLIC_SENTRY_DSN` trong `.env.local` để SDK gửi dữ liệu vào project

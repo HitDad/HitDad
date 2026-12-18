@@ -22,6 +22,7 @@ import {
   removeStoredTokens,
   saveStoredTokens,
 } from '@/services/auth';
+import { disconnectAndroidPush } from '@/hooks/use-android-push';
 import type { AuthTokens, AuthUser, LoginBody, UserRole } from '@/types';
 
 /** In-memory registration draft kept out of navigation route params. */
@@ -133,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    await disconnectAndroidPush();
     clearAuthTokens();
     await removeStoredTokens();
     setUser(null);

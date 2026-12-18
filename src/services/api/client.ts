@@ -17,6 +17,8 @@ export interface ApiRequestOptions {
   headers?: Record<string, string>;
   /** Attach Bearer accessToken when available (default: true). */
   auth?: boolean;
+  /** Background device cleanup must not renew a session during logout. */
+  skipRefresh?: boolean;
   signal?: AbortSignal;
 }
 
@@ -225,7 +227,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     useAuth ? currentTokens?.accessToken : undefined,
   );
 
-  if (response.status === 401 && useAuth && !shouldSkipRefresh(path)) {
+  if (response.status === 401 && useAuth && !options.skipRefresh && !shouldSkipRefresh(path)) {
     const refreshed = await refreshAccessToken();
     if (refreshed?.accessToken) {
       response = await executeFetch(path, options, refreshed.accessToken);

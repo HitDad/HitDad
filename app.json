@@ -2,7 +2,7 @@
   "expo": {
     "name": "HitDad",
     "slug": "HitDad",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hitdad",
@@ -11,11 +11,11 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "versionCode": 2,
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#0C2039",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.tvgb05.HitDad"
@@ -36,6 +36,15 @@
       ],
       "expo-secure-store",
       [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#0A2A6B",
+          "icon": "./assets/images/hitdad-crest.png",
+          "largeIcon": "./assets/images/icon.png"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "HitDad cần quyền truy cập thư viện ảnh để chọn ảnh đại diện hoặc mã QR nhận tiền.",
@@ -54,6 +63,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c7f0f9a2-7cd4-4350-acc3-f4991402097c"
+      }
+    },
+    "owner": "tvgb05"
   }
 }
