@@ -8,6 +8,24 @@ import type { UserSummary } from './user';
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'CONFIRMED';
 
+export type DashboardPayment = Pick<PaymentItem, 'id' | 'userId' | 'sessionId' | 'amount' | 'status'> & {
+  user?: Pick<UserSummary, 'id' | 'displayName'>;
+};
+
+export interface DashboardMatch {
+  id: string;
+  title: string;
+  playDate: string;
+  payerId: string | null;
+}
+
+export interface PaymentDashboard {
+  my: { payments: (DashboardPayment & { session: DashboardMatch })[] };
+  canManage: boolean;
+  roleScope: 'ADMIN' | 'PAYER' | null;
+  manage: { sessions: (DashboardMatch & { payments: DashboardPayment[] })[] } | null;
+}
+
 export interface PaymentItem {
   id: string;
   amount: number;
