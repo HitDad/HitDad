@@ -11,6 +11,7 @@ Bài tập lớn môn **Phát triển ứng dụng cho thiết bị di động (
 | Tài nguyên | Nội dung |
 |---|---|
 | [GitHub Organization](https://github.com/HitDad) | Không gian cộng tác của nhóm |
+| [Backend Source Code (`CSE_PunchDad`)](https://github.com/nbThien0101/CSE_PunchDad) | Mã nguồn Backend REST API của hệ thống CSE HitDad |
 | [GitHub Project](https://github.com/orgs/HitDad/projects/1) | Bảng Kanban quản lý công việc, người phụ trách và tiến độ |
 | [Issues](https://github.com/HitDad/HitDad/issues) & [Milestones](https://github.com/HitDad/HitDad/milestones) | Phân công từng giai đoạn (ASS1 → ASS3) và theo dõi lỗi/cải tiến |
 | [GitHub Actions CI](https://github.com/HitDad/HitDad/actions) | Kiểm tra tự động TypeScript (`tsc --noEmit`), ESLint (`expo lint`) và tests |
@@ -25,6 +26,7 @@ Bài tập lớn môn **Phát triển ứng dụng cho thiết bị di động (
   - Tải trực tiếp: [HitDad-v1.0.1.apk](https://github.com/HitDad/HitDad/releases/download/v1.0.1/HitDad-v1.0.1.apk)
   - Danh sách Releases: [GitHub Releases](https://github.com/HitDad/HitDad/releases) (`v1.0.0`: MVP + Sentry Monitoring + EAS APK; `v1.0.1`: bổ sung Expo Push Notifications FCM V1 & bộ icon HitDad chính thức).
 - **Backend REST API (tái sử dụng hệ thống Backend đã triển khai của web CSE HitDad):**
+  - Mã nguồn Backend: [nbThien0101/CSE_PunchDad](https://github.com/nbThien0101/CSE_PunchDad)
   - Base URL: `https://cse-punchdad-api.onrender.com`
   - Tài liệu OpenAPI v1.2.4: [API Docs](https://cse-punchdad-api.onrender.com/api-docs/)
 - **Product Landing Page (đã cập nhật Ass 3):** [https://cse-hitdad.vercel.app](https://cse-hitdad.vercel.app) (mã nguồn tại [`landing-page/`](landing-page/)).
