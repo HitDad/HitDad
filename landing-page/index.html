@@ -336,7 +336,15 @@
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Xem mã nguồn trên GitHub
+                Mã nguồn Mobile
+              </a>
+              <a
+                class="btn btn-outline"
+                href="https://github.com/nbThien0101/CSE_PunchDad"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Mã nguồn Backend
               </a>
             </div>
             <div class="install-note">
@@ -370,11 +378,10 @@
     <section class="section section-alt" id="screens">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow">Application Screens &amp; Interaction States</span>
-          <!-- TODO(vdthang221 / nbThien0101): Thay thế ảnh trong landing-page/assets/ bằng bộ ảnh chụp màn hình APK thật trước Mốc 2 (19/12) -->
-          <h2 class="section-title">Các màn hình chính &amp; trạng thái tương tác của ứng dụng</h2>
+          <span class="eyebrow">Real App Screenshots &amp; Interaction States</span>
+          <h2 class="section-title">Ảnh chụp màn hình ứng dụng thật &amp; trạng thái tương tác</h2>
           <p class="section-subtitle">
-            Bấm từng nhóm bộ lọc hoặc bấm vào ảnh màn hình bất kỳ để phóng to kiểm tra chi tiết. Toàn bộ luồng từ lịch đá, vote giờ, chia đội, check-in tại sân đến thanh toán VietQR đều đã được hiện thực hóa trên Expo / React Native.
+            Toàn bộ 12 ảnh bên dưới được chụp trực tiếp từ ứng dụng CSE HitDad (Expo / React Native) chạy trên thiết bị Android thật kết nối Backend công khai. Bấm từng nhóm bộ lọc hoặc bấm vào ảnh bất kỳ để phóng to kiểm tra chi tiết.
           </p>
         </div>
 
@@ -431,25 +438,25 @@
             </div>
           </article>
 
-          <article class="screen-card" data-category="checkin" data-caption="02f-2 Đang mở Check-in — Nút điểm danh tại sân đã kích hoạt">
+          <article class="screen-card" data-category="checkin" data-caption="02f-2 Điểm danh tại sân — Quản lý thành viên có mặt, khách mời &amp; Hoàn tác">
             <div class="screen-thumb">
-              <img src="assets/02f2-mo-checkin.png" alt="Màn hình 02f-2 Đang mở Check-in" />
+              <img src="assets/02f2-mo-checkin.png" alt="Màn hình 02f-2 Điểm danh tại sân" />
             </div>
             <div class="screen-meta">
               <span class="screen-tag">FLOW 3 · ACTIVE STATE</span>
-              <h4>02f-2 · Đang mở Check-in</h4>
-              <p>Hiển thị đội hình theo Tier S/A/B/C/D/Mới và nút Check-in tại sân ở vùng ngón cái.</p>
+              <h4>02f-2 · Điểm danh tại sân</h4>
+              <p>Theo dõi 18 thành viên có mặt, phân hạng Tier/Thủ môn và nút Hoàn tác nhanh.</p>
             </div>
           </article>
 
-          <article class="screen-card" data-category="checkin" data-caption="02f-3 Đã Check-in tại sân — Có tùy chọn Hoàn tác nếu bấm nhầm">
+          <article class="screen-card" data-category="checkin" data-caption="02f-3 Đã Check-in tại sân — Ghi nhận mốc giờ điểm danh rõ ràng">
             <div class="screen-thumb">
               <img src="assets/02f3-da-checkin.png" alt="Màn hình 02f-3 Đã Check-in" />
             </div>
             <div class="screen-meta">
-              <span class="screen-tag success">FLOW 3 · SUCCESS &amp; UNDO</span>
-              <h4>02f-3 · Đã Check-in &amp; Hoàn tác</h4>
-              <p>Ghi nhận mốc thời gian 18:22 và hỗ trợ hoàn tác khi thành viên bấm nhầm.</p>
+              <span class="screen-tag success">FLOW 3 · CHECK-IN CONFIRMED</span>
+              <h4>02f-3 · Trạng thái Đã Check-in</h4>
+              <p>Xác nhận thành viên đã điểm danh lúc 22:36 trong lúc chờ Ban cán sự công bố đội.</p>
             </div>
           </article>
 
@@ -475,47 +482,47 @@
             </div>
           </article>
 
-          <article class="screen-card" data-category="schedule" data-caption="04 Thành viên CLB — Quản lý 38 thành viên, 7 thủ môn và phân hạng Tier">
+          <article class="screen-card" data-category="schedule" data-caption="04 Thành viên CLB — Quản lý 40 thành viên, 7 thủ môn và phân hạng Tier">
             <div class="screen-thumb">
               <img src="assets/04-thanh-vien-clb.png" alt="Màn hình 04 Thành viên CLB" />
             </div>
             <div class="screen-meta">
               <span class="screen-tag">FLOW 5 · CLUB ROSTER</span>
               <h4>04 · Danh sách Thành viên</h4>
-              <p>Tìm kiếm nhanh, lọc ban cán sự, thủ môn và người chơi chưa xếp hạng.</p>
+              <p>Quản lý 40 thành viên, duyệt đơn gia nhập, lọc ban cán sự, thủ môn và người chơi mới.</p>
             </div>
           </article>
 
-          <article class="screen-card" data-category="states" data-caption="00a-err Đăng nhập — Trạng thái nhập sai mật khẩu (Input Validation)">
+          <article class="screen-card" data-category="states" data-caption="00a-err Đăng nhập — Trạng thái nhập sai tài khoản / mật khẩu (Input Validation)">
             <div class="screen-thumb">
               <img src="assets/00a-err-login.png" alt="Màn hình 00a-err Lỗi xác thực" />
             </div>
             <div class="screen-meta">
               <span class="screen-tag error">ERROR · VALIDATION STATE</span>
               <h4>00a-err · Lỗi xác thực</h4>
-              <p>Cảnh báo viền đỏ, thông báo số lần thử còn lại và lối tắt Quên mật khẩu.</p>
+              <p>Cảnh báo viền đỏ rõ ràng khi sai mật khẩu, kèm lối tắt Quên mật khẩu &amp; Chế độ Khách.</p>
             </div>
           </article>
 
-          <article class="screen-card" data-category="states" data-caption="02f-err Check-in ngoại tuyến — Phục hồi khi sóng 4G tại sân yếu">
+          <article class="screen-card" data-category="states" data-caption="02f-err Lỗi tải dữ liệu — Hộp thoại phục hồi kèm nút Thử lại khi mạng yếu">
             <div class="screen-thumb">
               <img src="assets/02f-err-offline.png" alt="Màn hình 02f-err Lỗi mạng tại sân" />
             </div>
             <div class="screen-meta">
               <span class="screen-tag error">OFFLINE · RECOVERY STATE</span>
-              <h4>02f-err · Lỗi mạng tại sân</h4>
-              <p>Lưu tạm mốc check-in khi sóng 4G yếu tại sân bóng kèm nút Thử lại ngay.</p>
+              <h4>02f-err · Lỗi kết nối &amp; Thử lại</h4>
+              <p>Hiển thị hộp thoại báo lỗi rõ ràng kèm nút Thử lại ngay khi mất mạng hoặc 4G yếu tại sân.</p>
             </div>
           </article>
 
-          <article class="screen-card" data-category="states" data-caption="09b Thông báo trống — Empty State rõ ràng khi đã đọc hết thông báo">
+          <article class="screen-card" data-category="states" data-caption="09b Trạng thái trống (Empty State) — Khi không tìm thấy thành viên phù hợp">
             <div class="screen-thumb">
-              <img src="assets/09b-empty-notif.png" alt="Màn hình 09b Thông báo trống" />
+              <img src="assets/09b-empty-notif.png" alt="Màn hình 09b Trạng thái trống" />
             </div>
             <div class="screen-meta">
               <span class="screen-tag">EMPTY STATE</span>
-              <h4>09b · Thông báo trống</h4>
-              <p>Hiển thị trạng thái 0 chưa đọc nhất quán và hướng dẫn các sự kiện sắp tới.</p>
+              <h4>09b · Trạng thái trống</h4>
+              <p>Hiển thị thông báo Empty State nhất quán khi tìm kiếm không có kết quả phù hợp.</p>
             </div>
           </article>
         </div>
@@ -563,9 +570,9 @@
 
           <article class="card">
             <span class="stage-pill blue">Reusable Components</span>
-            <h3>Sẵn sàng cho triển khai Assignment 3</h3>
+            <h3>Ánh xạ trực tiếp sang React Native</h3>
             <p>
-              Các thành phần cốt lõi như <code>HD/Check-in bar</code>, <code>HD/Team card</code>, <code>HD/Player row</code>, <code>HD/Tier badge</code> và <code>HD/Payment summary</code> được chuẩn hóa biến thể để ánh xạ thẳng sang các component React Native.
+              Các thành phần cốt lõi như <code>HD/Check-in bar</code>, <code>HD/Team card</code>, <code>HD/Player row</code>, <code>HD/Tier badge</code> và <code>HD/Payment summary</code> đã được ánh xạ thống nhất sang các component trong <code>src/components/</code>.
             </p>
           </article>
         </div>
@@ -667,9 +674,9 @@
             <span class="stage-pill blue">Đang phát hành &amp; Đánh giá · Assignment 3</span>
             <h3>Lập trình Mobile App, Release &amp; Evaluation</h3>
             <ul class="roadmap-list">
-              <li>Hoàn thiện ứng dụng Expo SDK 58 kết nối REST API v1.2.4, Auth OTP, Guest Mode, Chia đội, Check-in &amp; VietQR.</li>
-              <li>Tích hợp Sentry Monitoring, Automated Testing, GitHub Actions CI và phát hành Android APK (API 33+).</li>
-              <li>Đánh giá thực tế với ≥ 5 người dùng ngoài nhóm và cập nhật cải tiến dựa trên bằng chứng.</li>
+              <li>Hoàn thiện ứng dụng Expo SDK 58 kết nối REST API v1.2.4, Auth OTP, Guest Mode, Chia đội, Check-in, VietQR &amp; Push Android FCM V1.</li>
+              <li>Tích hợp Sentry Monitoring, GitHub Actions CI và phát hành Android APK v1.0.1 (API 33+).</li>
+              <li>Hoàn tất User Testing trên 5 người dùng thật ngoài nhóm (U01–U05) và ghi nhận 4 hạng mục cải tiến trên GitHub Issues (#46–#49).</li>
             </ul>
           </article>
         </div>
@@ -751,7 +758,10 @@
           Behance Case Study
         </a>
         <a href="https://github.com/HitDad/HitDad" target="_blank" rel="noopener noreferrer">
-          GitHub Repo
+          Mobile Repo
+        </a>
+        <a href="https://github.com/nbThien0101/CSE_PunchDad" target="_blank" rel="noopener noreferrer">
+          Backend Repo
         </a>
         <a href="https://github.com/HitDad/HitDad/wiki" target="_blank" rel="noopener noreferrer">
           GitHub Wiki
