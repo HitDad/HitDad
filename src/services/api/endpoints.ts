@@ -74,6 +74,7 @@ export const API_ENDPOINTS = {
       `/api/sessions/${seg(sessionId)}/recalculate-payments`,
   },
   payments: {
+    dashboard: '/api/payments/dashboard',
     bySession: (sessionId: string) => `/api/payments/session/${seg(sessionId)}`,
     markPaid: (id: string) => `/api/payments/${seg(id)}/mark-paid`,
     confirm: (id: string) => `/api/payments/${seg(id)}/confirm`,

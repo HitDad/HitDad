@@ -1,5 +1,6 @@
 import type {
   ConfirmPaymentResponse,
+  PaymentDashboard,
   MarkPaidResponse,
   PayOSLinkResponse,
   PayOSStatusResponse,
@@ -10,6 +11,9 @@ import type {
 import { apiClient, API_ENDPOINTS } from '../api';
 
 export const paymentService = {
+  dashboard: (signal?: AbortSignal) =>
+    apiClient.get<PaymentDashboard>(API_ENDPOINTS.payments.dashboard, { signal }),
+
   getBySession: (sessionId: string) =>
     apiClient.get<SessionPaymentsResponse>(API_ENDPOINTS.payments.bySession(sessionId)),
 

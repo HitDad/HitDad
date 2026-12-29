@@ -15,6 +15,7 @@ import {
 import { AlertPopupModal, type AlertPopupVariant } from '@/components/modals';
 import { BorderWidth, MaxContentWidth, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { PaymentOverview } from '@/components/club/payment-overview';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiClientError } from '@/services/api';
 import { feedbackService } from '@/services/feedback';
@@ -719,6 +720,9 @@ export default function ProfileTabScreen() {
           </>
         ) : (
           <>
+            {isClubMember && (
+              <PaymentOverview key={user.id + user.role} userId={user.id} admin={user.role === 'ADMIN'} />
+            )}
             <ProfileActions
               key={user.id}
               user={user}
